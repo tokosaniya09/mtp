@@ -4,6 +4,77 @@ Started 2026-11-16 (D37). Feeds the one-page gap statement and hypothesis (D6), 
 Rule 6 applies: a paper is cited in the thesis only when its row says **Verified** (DOI, venue, year checked on
 the publisher page or dblp) AND one of us has **Read** it. Search-engine summaries are not evidence.
 
+## 0. Our target — read this first, every session (D38)
+
+**Goal in one sentence:** a follower quadrotor that keeps formation using its camera should keep the formation
+when it temporarily cannot see the leader.
+
+**What we want to be the first to do (all five together):**
+
+1. **Quadrotor formation** (leader-follower, as in the base paper)
+2. **No communication**: no data exchanged between vehicles (D39)
+3. **Prediction during the gap**: the follower keeps estimating the leader while it is not visible
+4. **Multi-modal fusion**: camera + the follower's IMU + UWB range to the leader; during the gap the UWB distance
+   corrects the prediction (D40)
+5. **A proof**: a bound on the estimation and formation error across gaps (how long a gap is allowed), not only
+   simulation
+
+Rule against drifting: before we spend time on a paper, ask "does it tell us whether someone already does
+1–5, or give us a tool for one of them?" If neither, skip it.
+
+The gap holds only if, after reading, **no** paper has all five. Each paper's score is in §0.2.
+
+### 0.1 Key findings so far (each backed by a paper we have read)
+
+| # | Finding | Source (ID) | Read? | Date |
+|---|---|---|---|---|
+| F1 | Dwell-time framework: error stays bounded if every visible period is long enough and every hidden period short enough; works for ANY observer that converges exponentially while visible (Assumption 3) | B1c, Theorem 1 | Yes (user pass 1; checked against the PDF) | 2026-11-22 |
+| F2 | That framework freezes the estimate during the gap (x_hat_dot = 0): the most pessimistic choice; error can blow up in finite time while hidden | B1c, Sec. IV, eq. (36) | Yes | 2026-11-22 |
+| F3 | It is estimation only (no controller, no formation), single camera, no communication, no simulation in the conference version | B1c | Yes | 2026-11-22 |
+| F4 | **Predicting during the gap (instead of freezing) is already done, with proof, for estimation:** Parikh et al. use a predictor with a known (T-RO 2017, per B4) or online-learned (B2, T-RO 2018) target motion model; the condition relaxes to an average dwell time. Estimation only, single camera, no formation, no closed loop | B2 abstract + intro; B4 Sec. 2 | B2 abstract only; B4 yes | 2026-11-23 |
+| F5 | Closed-loop control with intermittent visibility and a stability proof exists for a single pursuer drone: switched tracker with an active recovery maneuver (back off to a pose computed from the target's reachable set); generalised average-dwell-time theorem with an additive jump; hardware experiments. No formation, no UWB, assumes recoverability | B4 Secs. 3–5, Thm 1 | Yes (user pass 1; checked against the PDF) | 2026-11-23 |
+| F6 | UAV leader-follower formation with a constant-velocity Kalman filter bridging short detection dropouts exists (RGB-D + YOLO, Gazebo/PX4), but with no proof and no analysis of gap length | A7 Sec. III, IV | Draft note (user to confirm) | 2026-11-23 |
+| F7 | Kalman prediction of image features through short dropouts in UAV IBVS exists (static gate, MPC), experiments only, no proof for the dropout periods | B6 Sec. 2.3, 3 | Yes (user pass 1; checked against the PDF) | 2026-11-23 |
+| F8 | The best-known vision–IMU–UWB swarm estimator **does use communication**: each drone broadcasts its VIO, detections and UWB distances to all others over UWB at 100 Hz. So UWB is commonly used as a data link, which strengthens the reviewer objection in C3 | C1 Fig. 2 caption, Sec. III, V | Yes (user pass 1; checked against the PDF) | 2026-11-23 |
+| F9 | A vision/IMU filter with "brief instabilities" analysis (dead-reckoning on IMU during vision loss) exists for UAV ship landing (Hespanha et al., CDC 2001, per B4). Closest multi-modal + proof precedent found so far | B4 Sec. 1–2 (citation only) | No (not yet read) | 2026-11-23 |
+
+### 0.2 Score card: which papers cover which of the four points
+
+✓ = yes, ✗ = no, ? = not read yet / unclear. Only read papers get ✓ or ✗.
+
+| ID | 1 Formation | 2 No comm. | 3 Prediction in gap | 4 Multi-modal (IMU/UWB) | 5 Proof for gaps | Notes |
+|---|---|---|---|---|---|---|
+| A0 (base paper) | ✓ | ✓ | ✗ | ✗ (camera only) | ✗ | Assumes continuous visual measurement |
+| B1c (Parikh 2014) | ✗ | ✓ | ✗ (frozen) | ✗ (camera only) | ✓ | Estimation only |
+| B2 (Parikh 2018 T-RO) | ✗ | ✓ | ✓ (learned model) | ✗ (camera + known camera velocity) | ✓ | Estimation only; from abstract, full read pending |
+| B4 (Li 2026 HSCC) | ✗ (one pursuer, one target) | ✓ | partly (reachable set, used to plan the recovery pose) | ✗ (camera + own VIO, no UWB) | ✓ (assumes recoverability) | Active recovery, hardware |
+| A7 (Angadi 2026 arXiv) | ✓ (1 leader, 1 follower) | ✓ | ✓ (constant-velocity KF) | partly (RGB-D, own IMU/GPS; no UWB) | ✗ | Systems paper, simulation only |
+| B6 (Wang 2026 arXiv) | ✗ (static gate) | ✓ | ✓ (KF on image moments) | ✗ (camera only) | ✗ (MPC stability without dropouts only) | Experiments |
+| C1 (Xu 2020 ICRA) | partly (swarm flight, estimation paper) | **✗ (broadcasts data over UWB)** | ✓ (UWB + VIO when out of FOV) | ✓ (camera + IMU + UWB) | ✗ | Experiments |
+
+**Reading of the score card (2026-11-23):** no paper has all five. Each point is covered by someone, but never
+together. The pairs closest to us: A7 (formation + prediction, no proof), B4 (control + proof, no formation,
+no UWB), C1 (all sensors, but uses communication and no proof).
+
+### 0.3 Candidate claims (hypotheses, NOT results)
+
+A claim moves to "supported" only when our own proof or experiments back it.
+
+| # | Candidate claim | Depends on | Status |
+|---|---|---|---|
+| H1 | Predicting the leader's motion during the gap (instead of freezing the estimate) makes the error grow more slowly, so the allowed gap in a B1c-style dwell-time theorem is longer: "our method tolerates gaps N times longer than a frozen estimate, with a proof" | Open check C1 below; Phase 2 theory and simulation | **Not new on its own (F4)**: Parikh et al. already prove this for estimation. Still usable inside the closed-loop formation (H3) and as a baseline/ablation |
+| H3 | **Closed-loop version:** with the base paper's observer and constrained controller, prediction + UWB range during the gap keeps the FORMATION error (not only the estimate) bounded, with explicit conditions on visible/hidden times; the cascade stays stable | H1, H2, C1, C4; Phase 2 | Hypothesis (current main candidate) |
+| H2 | Adding the UWB distance during the gap keeps the error bounded for longer gaps than prediction alone (possibly any gap length in some directions, since range corrects the distance but not the bearing) | C3, C4; Phase 2 | Hypothesis |
+
+### 0.4 Open checks that could break the plan
+
+| # | Check | Why it matters | Who | Status |
+|---|---|---|---|---|
+| C1 | Does the base paper's observer (6) satisfy B1c's Assumption 3 (exponential convergence while visible)? Its proof gives bounded (boundary-layer) convergence, not exact exponential convergence | If not, the B1c template needs an ultimately-bounded version before H1 can be proved | Maths check, then explained to the user | Open |
+| C2 | Do A7, B4, B6 or C1 already have all five points? | If one does, our gap is gone and we change direction | User reads, both judge | **Answered 2026-11-23: no** (score card). Re-check with every new paper |
+| C3 | Is UWB ranging accepted as "no communication"? Standard two-way ranging exchanges radio packets (with timestamps, no state data); other schemes need clock sync. How do communication-free papers treat it? | Likely reviewer objection to D40; we need a cited argument | User reads thread C | Open. Evidence against so far: C1 uses UWB as a data link (F8). Need papers that use UWB for ranging only |
+| C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 can promise | Maths check, then explained to the user | Open |
+
 ## 1. Review question
 
 > When a follower's visual measurement of its leader is intermittent (occlusion, leader outside the field of
@@ -37,6 +108,10 @@ Sub-questions each paper is read against:
 | 2026-11-16 | User | web search | image-based visual servoing target tracking intermittent feedback dwell-time predictor observer switched systems | B1, B2 |
 | 2026-11-16 | User | web search | vision UWB IMU fusion relative localization multi-UAV leader follower formation without communication | C1, C2, A2 |
 | 2026-11-16 | User | web search | field-of-view constrained visual servoing formation control quadrotors leader loss recovery communication-free | D1, D2 |
+| 2026-11-22 | User | web search (extended) | intermittent measurements dwell time observer visual target tracking 2024 2025 IEEE | B4, B5 |
+| 2026-11-22 | User | web search (extended) | vision-based formation control UAV visual occlusion leader lost prediction re-acquisition 2025 | A7, A8 |
+| 2026-11-22 | User | web search (extended) | image-based visual servoing quadrotor intermittent visual feedback feature loss observer 2024 2025 2026 | B6 |
+| 2026-11-22 | User | web search (extended) | UWB vision relative localization UAV swarm formation without communication 2024 2025 | A9, A10 |
 
 ## 4. Paper table
 
@@ -55,20 +130,30 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 | A4 | *candidate:* RL-based IBVS formation paper with a "leader observer" for GNSS-denied quadrotors without inter-vehicle communication (likely same group as the base paper). Title, authors, venue to identify | No | — | |
 | A5 | *candidate:* NTU paper, leader-follower wheeled robots, sliding-window Bayesian estimator fusing odometry with sparse vision when detection drops out. Full reference to identify | No | — | |
 | A6 | *candidate:* IEEE TCST 2020, nonholonomic robots, stereo camera, particle filter for intermittently available leader observations. Full reference to identify | No | — | |
+| A7 | D. Angadi, N. Budda, V. Agarwal, R. A. Mulasa, R. Killamsetty, M. Samshad, N. Kemsaram, "Vision-Based Leader-Follower Formation Control for Cooperative UAVs in GPS-Degraded Environments," arXiv 2609.01420, Sept. 2026 (preprint). PDF in `papers/` | Yes (PDF first page) | Draft note; user to read | Formation + KF bridging dropouts, no proof. See note A7 |
+| A8 | *candidate (recent):* "Towards Agile Vision-Based Multi-UAV Flight: Revisiting State Estimation," arXiv 2609.39611, 2026. Content not yet checked | No | — | |
+| A9 | *candidate (recent):* vision-based UAV swarm cooperation without GNSS, active ranging or explicit communication, Drones (MDPI) 10(1):65, DOI 10.3390/drones10010065 (2025/26) | DOI from URL only | — | Communication-free precedent |
+| A10 | *candidate:* bio-inspired compact UAV swarms without communication and external localization (UVDAR markers), arXiv 2303.02989, 2023; published version to find | No | — | Communication-free precedent |
 
 ### Thread B — estimation with intermittent measurements
 
 | ID | Paper | Verified | Read | Relevance |
 |---|---|---|---|---|
-| B1 | A. Parikh, T.-H. Cheng, R. Licitra, W. E. Dixon, "A Switched Systems Approach to Image-Based Localization of Targets That Temporarily Leave the Camera Field of View," IEEE Trans. Control Syst. Technol. 26(6):2149–2156, Nov. 2018, DOI 10.1109/TCST.2017.2753163 | dblp + repository record; confirm author list on IEEE Xplore | — | **User task 2.** Dwell-time conditions: minimum visible time, maximum invisible time |
-| B2 | A. Parikh, R. Kamalapurkar, W. E. Dixon, "Target Tracking in the Presence of Intermittent Measurements via Motion Model Learning," IEEE Trans. Robot., 2018, DOI 10.1109/TRO.2018.2821169 | dblp entry exists; volume/pages and DOI to confirm on IEEE Xplore | — | Learns the target's motion model while visible, predicts with it while not |
+| B1c | A. Parikh, T.-H. Cheng, R. Licitra, W. E. Dixon, "A Switched Systems Approach to Image-Based Localization of Targets that Temporarily Leave the Field of View," Proc. 53rd IEEE Conf. Decision and Control (CDC), Los Angeles, Dec. 2014, pp. 2185–2190, DOI 10.1109/CDC.2014.7039722. PDF: `papers/A_switched_systems_approach_...pdf` | Yes (PDF metadata and first page) | User pass 1 (2026-11-22); checked against the PDF | Estimation only (no control). Estimate frozen during the gap; error bound by dwell-time conditions. Framework applies to any exponentially convergent observer (Assumption 3), so possibly to the base paper's observer (6). See note B1c |
+| B1 | Journal version: same authors, "... Targets That Temporarily Leave the Camera Field of View," IEEE Trans. Control Syst. Technol. 26(6):2149–2156, Nov. 2018, DOI 10.1109/TCST.2017.2753163 | dblp + repository record; not yet seen | — | Adds experiments (per its abstract); check whether its conditions differ from B1c |
+| B2 | A. Parikh, R. Kamalapurkar, W. E. Dixon, "Target Tracking in the Presence of Intermittent Measurements via Motion Model Learning," IEEE Trans. Robot. 34(3):805–819, June 2018, DOI 10.1109/TRO.2018.2821169. PDF in `papers/` | Yes (PDF first page) | Abstract + intro only | Predictor with learned motion model during gaps + proof; estimation only (F4) |
+| B4 | Y. Li, B. C. Yang, S. Mitra, "Visual Tracking with Intermittent Visibility: Switched Control Design and Implementation," Proc. 29th ACM Int. Conf. Hybrid Systems: Computation and Control (HSCC '26), Saint Malo, May 2026, DOI 10.1145/3801146.3805655 (arXiv 2411.08144). PDF in `papers/` | Yes (PDF) | User pass 1 (2026-11-23); checked against the PDF | Closed-loop tracking with intermittent visibility + ADT proof + hardware (F5). See note B4 |
+| B7 | *candidate (cited by B4 as [25]):* A. Parikh, T.-H. Cheng, H.-Y. Chen, W. E. Dixon, "A Switched Systems Framework for Guaranteed Convergence of Image-Based Observers With Intermittent Measurements," IEEE Trans. Robot. 33(2):266–280, 2017, DOI 10.1109/TRO.2016.2627024 | No (one web search did not find it; open the DOI) | — | Predictor with KNOWN motion model; average dwell time. Likely the most direct prior work for H1 |
+| B8 | *candidate (cited by B4 as [13]):* J. Hespanha, O. Yakimenko, I. Kaminer, A. Pascoal, "Linear Parametrically Varying Systems with Brief Instabilities: An Application to Integrated Vision/IMU Navigation," Proc. 40th IEEE CDC, 2001, pp. 2361–2371, DOI 10.1109/CDC.2001.980614 | No | — | Vision + IMU, dead-reckoning during vision loss, with proof (F9) |
+| B5 | *candidate (recent):* Dixon group, "Target Tracking Subject to Intermittent Measurements Using ..." (file `csl23.pdf`, likely IEEE Control Systems Letters 2023). Maximum dwell time for the target to leave the FOV. Full title, DOI to confirm | No | — | Recent follow-up of B1/B2 |
+| B6 | X. Wang, Y. Cao, W. L. W. Leong, Y. R. Tan, S. Huang, S. H. R. Teo, C. Xiang, "Terminal Constraint Model Predictive Control for Image-Based Visual Servoing of UAVs with Kalman Filter-Based Moment Loss Compensation," arXiv 2605.22443, May 2026 (preprint). PDF in `papers/` | Yes (PDF first page) | User pass 1 (2026-11-23); checked against the PDF | IBVS on a static gate; KF bridges feature loss; no proof for dropouts (F7) |
 | B3 | B. Sinopoli, L. Schenato, M. Franceschetti, K. Poolla, M. I. Jordan, S. S. Sastry, "Kalman Filtering With Intermittent Observations," IEEE Trans. Autom. Control 49(9):1453–1464, Sept. 2004, DOI 10.1109/TAC.2004.834121 | Yes (dblp, author-hosted PDF) | — | Classic result: critical arrival rate for bounded error covariance. Our Kalman baseline's theory |
 
 ### Thread C — vision–UWB–IMU fusion, communication
 
 | ID | Paper | Verified | Read | Relevance |
 |---|---|---|---|---|
-| C1 | H. Xu, L. Wang, Y. Zhang, K. Qiu, S. Shen, "Decentralized Visual-Inertial-UWB Fusion for Relative State Estimation of Aerial Swarm," IEEE ICRA 2020, pp. 8776–8782, DOI 10.1109/ICRA40945.2020.9196944 (arXiv 2003.05138) | Yes (arXiv listing) | — | Check: does it exchange data between UAVs? |
+| C1 | H. Xu, L. Wang, Y. Zhang, K. Qiu, S. Shen, "Decentralized Visual-Inertial-UWB Fusion for Relative State Estimation of Aerial Swarm," IEEE ICRA 2020, pp. 8776–8782, DOI 10.1109/ICRA40945.2020.9196944 (arXiv 2003.05138). PDF in `papers/` | Yes (PDF) | User pass 1 (2026-11-23); checked against the PDF | Yes, it exchanges data: broadcasts VIO, detections, distances over UWB (F8) |
 | C2 | *candidate:* K. Guo, X. Li, L. Xie, "Ultra-Wideband and Odometry-Based Cooperative Relative Localization With Application to Multi-UAV Formation Control," IEEE Trans. Cybern., 2020. DOI, volume, pages to confirm | No | — | Uses UWB for ranging AND communication: evidence for the D36 question |
 
 ### Thread D — keeping the leader visible, re-acquisition
@@ -97,10 +182,148 @@ Read by / date / pass:
 
 ## 6. Reading notes
 
-(empty)
+### B1c Parikh 2014 (CDC), switched-systems localization of targets that leave the FOV
+Read by: user, 2026-11-22, pass 1. Checked against the PDF the same day (points 1–9 below).
+
+User's summary (own words): the paper is about following an object from its camera images; when the object is
+occluded the follower estimates its position and keeps following, trying to keep the estimation error small; it
+also gives how long the object must be seen to follow it correctly again.
+
+Corrections after checking the PDF:
+- It is **estimation only**: it estimates the target's 3-D position relative to a moving camera (structure from
+  motion). The camera's motion is given; there is no controller and no following.
+- During the gap the estimate is **not predicted**: x_hat_dot = 0 (frozen), Sec. IV. The error then grows and,
+  in the worst case, can escape to infinity in finite time (the tan(.) in eq. (36)).
+- It does not minimise the error; it proves the error ends up inside a ball (ultimately bounded).
+- The dwell-time part is right, and there are two conditions: a **minimum** visible time and a **maximum**
+  invisible time (plus a bound on the initial error).
+
+1. Problem: give conditions under which a vision-based position estimator stays accurate when the target
+   repeatedly leaves the camera's field of view.
+2. Sensors / communication: one monocular camera; camera velocities known (needed in the observer); no
+   communication.
+3. Target motion: arbitrary, only bounded linear velocity with known bounds (Assumption 2); the target never
+   goes behind the camera, even while unseen (Assumption 1).
+4. Measurement loss: modelled as a switching signal between "visible" (s) and "not visible" (u); loss can happen
+   at any time (deterministic, not random); only the dwell times matter.
+5. During the gap: estimate held constant; no prediction, no other sensor.
+6. Main result, Theorem 1 (in words): if every invisible period is shorter than pi/(2 eta), every visible period is
+   longer than a minimum set by the observer's decay rate lambda_s and the Lyapunov ratio mu = c2/c1 (eqs. (23),
+   (24)), and the initial error is small enough (eq. (25)), then the estimation error converges to a ball. Proof:
+   W decays as exp(-lambda_s t) while visible, grows no faster than tan(eta t + ...) while not, and the
+   per-cycle map (38)–(39) is shown to converge (fixed-point argument on a scalar sequence).
+   Remark 4: faster observer (larger lambda_s) shortens the required visible time; the ball cannot shrink below
+   the growth over one gap.
+7. Validation: none in this conference version (no simulation, no experiment).
+8. What it does not do that we need: no control (formation not closed through the estimate); no prediction during
+   the gap (frozen estimate is very conservative); no velocity estimation of an accelerating leader; no other
+   sensors (UWB/IMU); only sufficient conditions, which the authors call conservative.
+9. Reusable: the proof template (decay rate while visible + worst-case growth while unseen → dwell-time
+   conditions → ultimate bound) fits our problem directly, because the base paper's observer (6) has a Lyapunov
+   proof while the leader is visible. A predictor in the gap should give a growth rate much slower than tan(.),
+   hence longer allowed gaps: a candidate claim for Phase 2.
+10. Not understood (user to fill in):
+
+### B4 Li 2026 (HSCC), switched visual tracker with intermittent visibility
+Read by: user, 2026-11-23, pass 1. Checked against the PDF.
+
+User's summary: a drone follows an object in two modes, following and recovery; when the object leaves the FOV
+the drone goes back to the position where it was visible so the object comes into view again.
+
+Correction: the recovery pose is not "where it was visible". The tracker computes the set of all places the
+target could have reached since it was last seen (reachability analysis, Sec. 3.2), then flies to a pose
+(usually backing off) from which that whole set is inside the camera view (Fig. 2). Everything else is right.
+
+1. Problem: a pursuer drone follows a moving target with a camera and must handle losing sight of it.
+2. Sensors / communication: monocular camera (ArUco marker on the target), own localization by RealSense T265
+   VIO; no communication.
+3. Target motion: unknown trajectory, bounded acceleration/thrust (used for the reachable set).
+4. Measurement loss: target leaves the view frustum or detection fails; modelled as mode switching.
+5. During the gap: active recovery maneuver to the recovery pose; no point estimate of the target is
+   propagated for control, only the reachable set.
+6. Main result, Theorem 1: generalised average dwell time. If the pursuer spends enough time on average in the
+   tracking (stable) mode, the tracking error converges to a set whose size grows with the jump terms (mu,
+   multiplicative; c, additive, the forced back-off). Assumes every loss is recoverable (Definition 1).
+7. Validation: hardware (Agilicious drone following a second drone, 5.6 × 5.4 × 3 m room), up to 45 % lower
+   tracking error than a stop-on-loss baseline; simulation vs VATO (recovers from 150° turns where VATO fails).
+8. Does not do: formation (one pursuer), UWB or other leader measurements during the gap, constrained or learned
+   control, proof of recoverability itself.
+9. Reusable: the additive-jump ADT theorem (Thm 1) as a proof tool; metrics "average tracking error" and
+   "fraction of time visible"; its related-work section, which maps the Parikh/Dixon line (F4, B7) and Hespanha
+   2001 (B8).
+10. Not understood (user to fill in):
+
+### C1 Xu 2020 (ICRA), decentralized visual-inertial-UWB fusion for aerial swarms
+Read by: user, 2026-11-23, pass 1. Checked against the PDF.
+
+User's summary: a swarm of drones that move together; each drone uses camera, IMU and UWB to know the others'
+positions, and they use no other communication.
+
+Correction (important for C3): **they do communicate.** Fig. 2 caption: the sensor data "are processed, then
+broadcast to all the other terminals ... All the communications between the devices are through UWB broadcast";
+Sec. V: "broadcasting data at 100 Hz with synchronized time stamps". Each drone shares its VIO and detections, so
+the UWB radio is both a ranging sensor and a data link. The paper calls itself "decentralized", which means no
+central computer, NOT no communication. Watch for this word in other papers.
+
+1. Problem: relative position and yaw between drones of a swarm, without GPS, motion capture or anchors.
+2. Sensors / communication: stereo camera, IMU, UWB on every drone; communication yes (VIO, detections,
+   distances broadcast over UWB, also to a ground station for monitoring and commands).
+3. Motion assumption: none special; VIO of each drone.
+4. Measurement loss: drones outside the camera FOV are handled by UWB distance + shared VIO.
+5. During the gap: optimization over a sliding window with UWB + VIO keeps the estimate.
+6. Theory: none (optimization-based estimator; no stability or error bound).
+7. Validation: indoor/outdoor flights, up to 5 drones, centimetre-level error vs motion capture.
+8. Does not do: no communication-free operation, no control design, no proof.
+9. Reusable: the UWB noise and accuracy figures (realistic UWB model for our simulation); evidence for C3.
+10. Not understood (user to fill in):
+
+### B6 Wang 2026 (arXiv), terminal-constraint MPC for IBVS with Kalman moment-loss compensation
+Read by: user, 2026-11-23, pass 1. Checked against the PDF.
+
+User's summary: the drone follows an object using the camera; when the object is out of sight a Kalman filter
+predicts the position.
+
+Corrections: the target is a **static gate** (autonomous gate traversal), not a moving object. The Kalman filter
+predicts the **image moments** (the image features), not a 3-D position.
+
+1. Problem: IBVS of a UAV under input/state constraints, robust to short loss of image features.
+2. Sensors / communication: one RealSense D435i camera; no communication.
+3. Target motion: static.
+4. Measurement loss: "short-term visual degradation" (blur, occlusion); not modelled formally.
+5. During the gap: Kalman filter predicts the image moments; MPC keeps running on the prediction.
+6. Theory: terminal-constraint MPC claimed stable and recursively feasible WITHOUT dropouts; nothing about
+   dropout length.
+7. Validation: real flights in a motion-capture room; RMSE tables; gap lengths not reported.
+8. Does not do: moving target, formation, proof for gaps, other sensors.
+9. Reusable: shows a KF-on-features baseline is the "obvious" engineering fix; we should include one as a
+   baseline.
+10. Not understood (user to fill in):
+
+### A7 Angadi 2026 (arXiv), vision-based leader-follower formation in GPS-degraded environments
+Draft note, 2026-11-23, pass 1 (user to read and correct).
+
+1. Problem: a follower UAV keeps formation with a leader using an onboard RGB-D camera when GPS degrades.
+2. Sensors / communication: RGB-D camera, YOLOv8 detector; own IMU/GPS when available; the leader's state is not
+   communicated (the simulation includes "communication dropouts"; check what that refers to).
+3. Leader motion: lines and circles at moderate speed; constant-velocity Kalman filter.
+4. Measurement loss: missed detections, leader leaving the FOV; not modelled formally.
+5. During the gap: the KF "interpolates the relative pose between successful detections".
+6. Theory: none.
+7. Validation: XTDrone (Gazebo + PX4 SITL), 1 leader + 1 follower, RMSE tables; gap lengths not reported.
+8. Does not do: proof, long occlusions, UWB, constrained control.
+9. Reusable: setup is close to our Phase 3 Gazebo plan; constant-velocity KF is a natural baseline.
+10. Not understood:
 
 ## 7. Emerging gap statement (rewritten as evidence comes in)
 
-Working hypothesis only, not yet supported by the review: no existing vision-based quadrotor formation
-controller in the communication-free, GNSS-free setting of the base paper gives a bounded-error guarantee for
-the leader-state estimate across measurement gaps. To be confirmed or killed by Threads A and B.
+Draft 2 (2026-11-23), after reading B1c, B4, B6, C1 and A7 (pass 1):
+
+Prediction during visual gaps has been analysed with switched-systems proofs for **estimation** (Parikh et al.,
+B1c, B2, B7) and for a **single pursuer** with an active recovery maneuver (B4). Vision-based UAV leader-follower
+**formations** bridge detection dropouts with a Kalman filter but give **no guarantee** (A7), and UAV visual
+servoing does the same for static targets (B6). Vision–IMU–UWB fusion keeps relative estimates outside the
+camera view but **relies on broadcasting data** between vehicles and gives no bound (C1). To our knowledge
+(review not finished), no work gives a communication-free, vision-based quadrotor formation controller whose
+formation error is provably bounded across visual gaps, using prediction and UWB range while the leader is unseen.
+
+Still to rule out: B7, B8, forward citations of B2/B4, communication-free UWB work (C3).

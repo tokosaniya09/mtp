@@ -3,7 +3,7 @@ ref. [16] of the base paper.
 
 [16] M. Cheng, H. Liu, Q. Gao, J. Lu, X. Xia, "Optimal Containment Control of a Quadrotor Team With Active
 Leaders via Reinforcement Learning," IEEE Trans. Cybern., 54(8):4502-4512, Aug. 2024, DOI 10.1109/TCYB.2023.3284648.
-PDF: papers/ref16_cheng2024.pdf. Equation numbers below are [16]'s.
+PDF: papers/Optimal Containment Control of a Quadrotor Team With Active Leaders via Reinforcement LearningMin.pdf. Equation numbers below are [16]'s.
 
 System x_dot = f(x) + G u + D d, with applied input u (m,) and RECORDED disturbance d (q,).
 [16] (17)  J = int_t^inf e^{-alpha (tau - t)} r dtau,  r = x^T Q x + u^T R u - gamma^2 Delta^T Delta
