@@ -79,10 +79,10 @@ A claim moves to "supported" only when our own proof or experiments back it.
 
 | # | Check | Why it matters | Who | Status |
 |---|---|---|---|---|
-| C1 | Does the base paper's observer (6) satisfy B1c's Assumption 3 (exponential convergence while visible)? Its proof gives bounded (boundary-layer) convergence, not exact exponential convergence | If not, the B1c template needs an ultimately-bounded version before H1 can be proved | Maths check, then explained to the user | Open |
+| C1 | Does the base paper's observer (6) satisfy B1c's Assumption 3 (exponential convergence while visible)? Its proof gives bounded (boundary-layer) convergence, not exact exponential convergence | If not, the B1c template needs an ultimately-bounded version before H1 can be proved | Maths check, then explained to the user | **Answered 2026-11-24 (`docs/phase2_maths_note.md` §6), user to read:** not exactly (exponential only to a ball; adaptive gain does not decay); use the additive-term dwell-time form of B4 |
 | C2 | Do A7, B4, B6 or C1 already have all five points? | If one does, our gap is gone and we change direction | User reads, both judge | **Answered 2026-11-23: no** (score card). Re-check with every new paper |
 | C3 | Is UWB ranging accepted as "no communication"? Standard two-way ranging exchanges radio packets (with timestamps, no state data); other schemes need clock sync. How do communication-free papers treat it? | Likely reviewer objection to D40; we need a cited argument | User reads thread C | Open. Evidence against so far: C1 uses UWB as a data link (F8). Need papers that use UWB for ranging only |
-| C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 and H4 can promise | Maths check, then explained to the user | Open; first findings in F11 |
+| C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 and H4 can promise | Maths check, then explained to the user | **Answered 2026-11-24 (`docs/phase2_maths_note.md` §2–§5), user to read:** range covers along the line of sight; sideways needs oscillating probing in both sideways axes (regressor rank 3 → 7 of 9) |
 | C5 | **Thread E, prior art on active sensing:** has anyone moved a robot/drone to localise a target from range-only (or bearing-only) measurements, especially while keeping a formation? ("active sensing", "observability-aware trajectory", "range-only target localization", "persistent excitation") | Decides whether H4 is new | Search, then user reads | Open |
 
 ## 1. Review question
@@ -127,6 +127,7 @@ Sub-questions each paper is read against:
 | 2026-11-24 | User | web search (extended) | leader-follower quadrotor formation intermittent visual measurement occlusion observer stability proof dwell time | A3, A7 (again); nothing with all five points |
 | 2026-11-24 | User | web search (extended) | "intermittent" visual feedback UAV tracking moving target switched observer predictor average dwell time 2024 2025 2026 IEEE | B9, B10 |
 | 2026-11-24 | User | web search | UWB angle of arrival AoA relative localization drone following leader without communication | C3a, C4, C6, C7 |
+| 2026-11-24 | User | Google Scholar "cited by" | Papers citing B2 (Parikh 2018 T-RO) and B4 (Li 2026 HSCC) | B5 identified, B11–B17, E1–E4; rest screened out (§4 Thread E note) |
 
 ## 4. Paper table
 
@@ -160,7 +161,14 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 | B4 | Y. Li, B. C. Yang, S. Mitra, "Visual Tracking with Intermittent Visibility: Switched Control Design and Implementation," Proc. 29th ACM Int. Conf. Hybrid Systems: Computation and Control (HSCC '26), Saint Malo, May 2026, DOI 10.1145/3801146.3805655 (arXiv 2411.08144). PDF in `papers/` | Yes (PDF) | User pass 1 (2026-11-23); checked against the PDF | Closed-loop tracking with intermittent visibility + ADT proof + hardware (F5). See note B4 |
 | B7 | *candidate (cited by B4 as [25]):* A. Parikh, T.-H. Cheng, H.-Y. Chen, W. E. Dixon, "A Switched Systems Framework for Guaranteed Convergence of Image-Based Observers With Intermittent Measurements," IEEE Trans. Robot. 33(2):266–280, 2017, DOI 10.1109/TRO.2016.2627024 | No (one web search did not find it; open the DOI) | — | Predictor with KNOWN motion model; average dwell time. Likely the most direct prior work for H1 |
 | B8 | *candidate (cited by B4 as [13]):* J. Hespanha, O. Yakimenko, I. Kaminer, A. Pascoal, "Linear Parametrically Varying Systems with Brief Instabilities: An Application to Integrated Vision/IMU Navigation," Proc. 40th IEEE CDC, 2001, pp. 2361–2371, DOI 10.1109/CDC.2001.980614 | No | — | Vision + IMU, dead-reckoning during vision loss, with proof (F9) |
-| B5 | *candidate (recent):* Dixon group, "Target Tracking Subject to Intermittent Measurements Using ..." (file `csl23.pdf`, likely IEEE Control Systems Letters 2023). Maximum dwell time for the target to leave the FOV. Full title, DOI to confirm | No | — | Recent follow-up of B1/B2 |
+| B5 | *candidate (recent):* Z. I. Bell, R. Sun, K. Volle, P. Ganesh, ..., "Target Tracking Subject to Intermittent Measurements Using Attention Deep Neural Networks," IEEE Control Systems Letters, 2022 (per Google Scholar; the lab copy is named `csl23.pdf`). PDF in `papers/`. DOI to confirm | No | — | Recent follow-up of B1/B2; estimator + predictor |
+| B11 | *candidate (cites B2):* Y. Liang, Y. Zhu, J. Yang, L. Zhang, ..., "Tracking Control of Quadrotor With Intermittent Target Measurements: A Stochastic Switched Systems Approach," IEEE Trans. ..., 2023. Journal, DOI to confirm | No | — | **Priority: quadrotor CONTROL with intermittent target measurements + switched-systems proof** |
+| B12 | *candidate (cites B2):* Y. Liang, J. Yang, L. Zhang, S. Baldi, ..., "Switched Control Design for Quadrotor in Target Tracking with Complex Intermittent Measurements," J. Guidance, Control, and Dynamics, 2023 | No | — | **Priority: same group as B11** |
+| B13 | *candidate (cites B2):* L. Cui, H. Yang, J. Ma, Z. Zuo, "Disturbance Observer Based Ground Vehicle Tracking Control Under Intermittent Feedback for Quadrotor," IEEE Trans. ... (likely Industrial Electronics), 2024 | No | — | **Priority: quadrotor + observer + intermittent feedback** |
+| B14 | *candidate (cites B2):* G. Rotithor, T. Taplin, A. P. Dani, ..., "Switching of Asymptotically Stable and Uniformly Ultimately Bounded Systems With Applications to Machine Vision," IEEE Trans. ..., 2024 | No | — | **Proof tool for C1** (switching between a UUB mode and a stable mode) |
+| B15 | *candidate (cites B2):* C. G. Harris, Z. I. Bell, R. Sun, E. A. Doucette, ..., "Target Tracking in the Presence of Intermittent Measurements by a Network of Mobile Cameras," IEEE CDC 2020 | No | — | Controller + estimator + predictor with several agents; check communication |
+| B16 | *candidate (cites B2):* M. J. McCourt, Z. I. Bell, S. A. Nivison, "Passivity-Based Target Tracking Robust to Intermittent Measurements," ACC 2022 | No | — | Alternative (passivity) analysis of estimator–predictor switching |
+| B17 | *candidate (cites B2):* A. Pulido, K. Volle, Z. I. Bell, J. J. Shin, "Transformer-based Motion Model for Robust Target Tracking under Intermittent and Noisy Measurements," IEEE/RSJ IROS 2025 | No | — | Learned motion model for the gap; low priority |
 | B6 | X. Wang, Y. Cao, W. L. W. Leong, Y. R. Tan, S. Huang, S. H. R. Teo, C. Xiang, "Terminal Constraint Model Predictive Control for Image-Based Visual Servoing of UAVs with Kalman Filter-Based Moment Loss Compensation," arXiv 2605.22443, May 2026 (preprint). PDF in `papers/` | Yes (PDF first page) | User pass 1 (2026-11-23); checked against the PDF | IBVS on a static gate; KF bridges feature loss; no proof for dropouts (F7) |
 | B9 | *candidate:* Dixon group, "A Switched Systems Approach to Path Following With Intermittent State Feedback," IEEE Trans. Robot., 2019 (arXiv 1803.05584; ncr.mae.ufl.edu/papers/tro19.pdf). Authors, volume, DOI to confirm | No | — | **Closed-loop control** with observer while measured, predictor while not; closest Dixon-line paper to H3 |
 | B10 | *candidate:* "Estimation and Tracking of a Moving Target by Unmanned Aerial Vehicles," arXiv 1906.02573 (2019). Authors, venue to confirm | No | — | UAV; image-based observers with intermittent measurements, average dwell time |
@@ -184,6 +192,24 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 |---|---|---|---|---|
 | D1 | I. R. Santjoko, R. R. Suganda, M. Pan, B. Hu, "Distributed 3D Leader–Follower Formation Control with Field-of-View Safety via Control Barrier Functions," arXiv 2605.17533, May 2026 (preprint, not peer-reviewed as far as we know) | arXiv listing | — | Avoids FOV loss by a CBF filter; does not handle occlusion by obstacles (to check) |
 | D2 | *candidate:* D. Dias, P. U. Lima, A. Martinoli, limited-FOV quadrotor formation control without communication, AAMAS 2016. Title, pages to confirm | No | — | |
+
+### Thread E — active sensing: moving to gain information (check C5, D43 part C)
+
+| ID | Paper | Verified | Read | Relevance |
+|---|---|---|---|---|
+| E1 | *candidate (cites B2):* A. Pulido, K. Volle, K. Waters, Z. I. Bell, ..., "Uncertainty-Aware Guidance for Target Tracking Subject to Intermittent Measurements Using Motion Model Learning," ACC 2025 (arXiv version exists) | No | — | **Priority: a guidance law that uses the uncertainty during measurement loss: closest to part C so far** |
+| E2 | *candidate (cites B2):* L. Fairfax, P. Vela, "A Concurrent Learning Approach to Monocular Vision Range Regulation of Leader/Follower Systems," Autonomous Robots, 2024 | No | — | Leader–follower; recovering range from monocular vision with excitation (concurrent learning) |
+| E3 | *candidate (cites B2):* J. Chen, "Active Information Gathering Using Distributed Mobile Sensing Networks," PhD thesis, 2021 | No | — | Background for thread E; low priority |
+| E4 | *candidate (cites B2):* J. Á. Chacón Rivas, B. Yi, "A Globally Convergent Observer for Estimating Sphere Structures with Inertial Measurements," IFAC-PapersOnLine, 2025 | No | — | Sphere marker + IMU observer: related to our feature model; low–medium |
+
+Screened out from the Google Scholar "cited by" lists of B2 and B4 (2026-11-24), not relevant to points 1–6:
+AUV RL localization; motion planning around avoidance regions; multiple barrier functions; discrete concurrent
+learning; packet-dropout Bayesian estimation; DMP + IBVS stitching; split covariance intersection; constrained
+IBVS with barrier functions (thread D, keep in mind); YOLOv3 Tello tracking; B-spline target tracking; manipulator
+fading Kalman filter; delay observers; radar/DVL papers; depth observers; trifocal tensor; airship swarms; theses
+of Bell 2019, Harris 2020, Chen 2018 (Dixon group; consult only if a journal paper refers to them). B4 is cited
+only by A. Datta, "Occlusion-aware tracking for drones using neural methods," MS thesis, UIUC, 2025 (gate
+tracking, neural): low priority.
 
 ## 5. Reading note template (one per paper, appended to section 6)
 
