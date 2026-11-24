@@ -31,16 +31,23 @@ keeps a communication-free, vision-based quadrotor formation provably stable whe
 This paper extends the formation scheme of [Yi2026] to intermittent visibility of the leader. While the leader is
 visible, the follower uses the observer of [Yi2026]; while it is hidden, the follower predicts the relative
 motion from a model of the leader's motion and its own inertial measurements, and corrects the prediction with
-the UWB range to the leader. No state information is exchanged between the vehicles. The contributions are:
+the UWB range to the leader. Because a range carries no information about direction, the follower, when its
+uncertainty about the leader's sideways position grows too large, adds a small probing motion to its formation
+command, within its thrust limit, so that the changes in range reveal that position. No state information is
+exchanged between the vehicles. The contributions are:
 
+<!-- D43: A + C. Each item stays a placeholder until proved (Phase 2) or shown (Phase 3); drop C items if H4 fails. -->
 1. **[TODO: Estimator: switched observer–predictor with UWB range correction for intermittent visual
-   measurements (Section IV).]**
-2. **[TODO: Theorem: explicit dwell-time conditions on the visible and hidden intervals under which the
-   closed-loop formation error with the input-constrained controller is ultimately bounded (Section VI). Keep only
-   if proved.]**
-3. **[TODO: Analysis of what the UWB range bounds during hidden intervals and what it cannot (check C4).]**
-4. **[TODO: Simulation: gap-length sweeps against the method of [Yi2026], a frozen estimate and a camera-only
-   Kalman predictor, over many random seeds (Section VII). Numbers only from our results.]**
+   measurements (Section IV).]** (A)
+2. **[TODO: Probing law: sideways excitation triggered by the sideways uncertainty, sharing the input bound with
+   formation keeping (Section V).]** (C)
+3. **[TODO: Theorem: explicit dwell-time conditions on the visible and hidden intervals under which the
+   closed-loop formation error with the input-constrained controller is ultimately bounded; longer admissible
+   hidden intervals with probing, at a bounded formation cost (Section VI). Keep only what is proved.]** (A + C)
+4. **[TODO: Analysis of what the UWB range bounds during hidden intervals, with and without probing (check C4).]**
+5. **[TODO: Simulation with a manoeuvring leader: gap-length sweeps against the method of [Yi2026], a frozen
+   estimate, a camera-only Kalman predictor and A without probing, over many random seeds (Section VII). Numbers
+   only from our results.]**
 
 The rest of the paper is organized as follows. Section II reviews related work. Section III states the model and
 the problem. Section IV presents the estimator and Section V the controller. Section VI analyzes stability,

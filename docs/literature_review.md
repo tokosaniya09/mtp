@@ -19,6 +19,12 @@ when it temporarily cannot see the leader.
 5. **A proof**: a bound on the estimation and formation error across gaps (how long a gap is allowed), not only
    simulation
 
+**Approach chosen (D43, final): A + C.** A = prediction + UWB range during the gap with an honest dwell-time
+bound (UWB only bounds the error along the line of sight). C = **active probing**: when the sideways uncertainty
+grows too large, the follower adds a small sideways motion, within the thrust limit beta, so that the range
+changes reveal the sideways position while it keeps the formation. A is the guaranteed base and the fallback;
+C is the novelty. New point to score papers on: **6. Moves to gain information while hidden** (see §0.2).
+
 Rule against drifting: before we spend time on a paper, ask "does it tell us whether someone already does
 1–5, or give us a tool for one of them?" If neither, skip it.
 
@@ -37,6 +43,8 @@ The gap holds only if, after reading, **no** paper has all five. Each paper's sc
 | F7 | Kalman prediction of image features through short dropouts in UAV IBVS exists (static gate, MPC), experiments only, no proof for the dropout periods | B6 Sec. 2.3, 3 | Yes (user pass 1; checked against the PDF) | 2026-11-23 |
 | F8 | The best-known vision–IMU–UWB swarm estimator **does use communication**: each drone broadcasts its VIO, detections and UWB distances to all others over UWB at 100 Hz. So UWB is commonly used as a data link, which strengthens the reviewer objection in C3 | C1 Fig. 2 caption, Sec. III, V | Yes (user pass 1; checked against the PDF) | 2026-11-23 |
 | F9 | A vision/IMU filter with "brief instabilities" analysis (dead-reckoning on IMU during vision loss) exists for UAV ship landing (Hespanha et al., CDC 2001, per B4). Closest multi-modal + proof precedent found so far | B4 Sec. 1–2 (citation only) | No (not yet read) | 2026-11-23 |
+| F10 | The base paper's case-study leader flies at **constant velocity** (p1 = [2.5+0.4t, −1+0.5t, 0.4t]), so a constant-velocity predictor would be exact and any gap would look "solved". Our evaluation must use a **manoeuvring** leader | A0 Sec. VI; `config/paper_case_study.yaml` (A23) | Yes | 2026-11-24 |
+| F11 | [Derived, to be written up under C4] Range is nearly blind to sideways error: leader 4 m ahead moving 1 m sideways changes the range by only 0.12 m. Sideways motion of the follower makes range sensitive to it (1 m probe: 4.00 m vs 4.47 m for leader 1 m left vs right). Formation keeping (parallel flight) is exactly the motion that gives no direction information | Own geometry; agrees with the range-based leader-follower MAV paper's remark (C4 candidate, search summary only) | — | 2026-11-24 |
 
 ### 0.2 Score card: which papers cover which of the four points
 
@@ -64,7 +72,8 @@ A claim moves to "supported" only when our own proof or experiments back it.
 |---|---|---|---|
 | H1 | Predicting the leader's motion during the gap (instead of freezing the estimate) makes the error grow more slowly, so the allowed gap in a B1c-style dwell-time theorem is longer: "our method tolerates gaps N times longer than a frozen estimate, with a proof" | Open check C1 below; Phase 2 theory and simulation | **Not new on its own (F4)**: Parikh et al. already prove this for estimation. Still usable inside the closed-loop formation (H3) and as a baseline/ablation |
 | H3 | **Closed-loop version:** with the base paper's observer and constrained controller, prediction + UWB range during the gap keeps the FORMATION error (not only the estimate) bounded, with explicit conditions on visible/hidden times; the cascade stays stable | H1, H2, C1, C4; Phase 2 | Hypothesis (current main candidate) |
-| H2 | Adding the UWB distance during the gap keeps the error bounded for longer gaps than prediction alone (possibly any gap length in some directions, since range corrects the distance but not the bearing) | C3, C4; Phase 2 | Hypothesis |
+| H2 | Adding the UWB distance during the gap keeps the error bounded for longer gaps than prediction alone (possibly any gap length in some directions, since range corrects the distance but not the bearing) | C3, C4; Phase 2 | **Weakened (F11):** range bounds only the along-line-of-sight error; the sideways error, which dominates when the leader turns, still grows. Part A of D43 |
+| H4 | **Active probing (part C of D43):** a sideways probing motion, switched on when the sideways uncertainty is high and sharing the thrust limit beta with formation keeping, makes the sideways error grow more slowly or stay bounded, so the allowed hidden period is longer than with A alone; the formation cost of probing is explicitly bounded | C4, C5; quick simulation; Phase 2 theory | Hypothesis (main novelty). If it fails, the paper is A alone |
 
 ### 0.4 Open checks that could break the plan
 
@@ -73,7 +82,8 @@ A claim moves to "supported" only when our own proof or experiments back it.
 | C1 | Does the base paper's observer (6) satisfy B1c's Assumption 3 (exponential convergence while visible)? Its proof gives bounded (boundary-layer) convergence, not exact exponential convergence | If not, the B1c template needs an ultimately-bounded version before H1 can be proved | Maths check, then explained to the user | Open |
 | C2 | Do A7, B4, B6 or C1 already have all five points? | If one does, our gap is gone and we change direction | User reads, both judge | **Answered 2026-11-23: no** (score card). Re-check with every new paper |
 | C3 | Is UWB ranging accepted as "no communication"? Standard two-way ranging exchanges radio packets (with timestamps, no state data); other schemes need clock sync. How do communication-free papers treat it? | Likely reviewer objection to D40; we need a cited argument | User reads thread C | Open. Evidence against so far: C1 uses UWB as a data link (F8). Need papers that use UWB for ranging only |
-| C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 can promise | Maths check, then explained to the user | Open |
+| C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 and H4 can promise | Maths check, then explained to the user | Open; first findings in F11 |
+| C5 | **Thread E, prior art on active sensing:** has anyone moved a robot/drone to localise a target from range-only (or bearing-only) measurements, especially while keeping a formation? ("active sensing", "observability-aware trajectory", "range-only target localization", "persistent excitation") | Decides whether H4 is new | Search, then user reads | Open |
 
 ## 1. Review question
 
@@ -112,6 +122,11 @@ Sub-questions each paper is read against:
 | 2026-11-22 | User | web search (extended) | vision-based formation control UAV visual occlusion leader lost prediction re-acquisition 2025 | A7, A8 |
 | 2026-11-22 | User | web search (extended) | image-based visual servoing quadrotor intermittent visual feedback feature loss observer 2024 2025 2026 | B6 |
 | 2026-11-22 | User | web search (extended) | UWB vision relative localization UAV swarm formation without communication 2024 2025 | A9, A10 |
+| 2026-11-24 | User | web search (extended) | intermittent measurements target tracking switched systems dwell time vision 2023 2024 2025 Dixon motion model | B5 (again), B10 |
+| 2026-11-24 | User | web search (extended) | UWB ranging only relative localization multi-UAV formation without communication range and bearing occlusion | C2 (again), C5 |
+| 2026-11-24 | User | web search (extended) | leader-follower quadrotor formation intermittent visual measurement occlusion observer stability proof dwell time | A3, A7 (again); nothing with all five points |
+| 2026-11-24 | User | web search (extended) | "intermittent" visual feedback UAV tracking moving target switched observer predictor average dwell time 2024 2025 2026 IEEE | B9, B10 |
+| 2026-11-24 | User | web search | UWB angle of arrival AoA relative localization drone following leader without communication | C3a, C4, C6, C7 |
 
 ## 4. Paper table
 
@@ -147,6 +162,8 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 | B8 | *candidate (cited by B4 as [13]):* J. Hespanha, O. Yakimenko, I. Kaminer, A. Pascoal, "Linear Parametrically Varying Systems with Brief Instabilities: An Application to Integrated Vision/IMU Navigation," Proc. 40th IEEE CDC, 2001, pp. 2361–2371, DOI 10.1109/CDC.2001.980614 | No | — | Vision + IMU, dead-reckoning during vision loss, with proof (F9) |
 | B5 | *candidate (recent):* Dixon group, "Target Tracking Subject to Intermittent Measurements Using ..." (file `csl23.pdf`, likely IEEE Control Systems Letters 2023). Maximum dwell time for the target to leave the FOV. Full title, DOI to confirm | No | — | Recent follow-up of B1/B2 |
 | B6 | X. Wang, Y. Cao, W. L. W. Leong, Y. R. Tan, S. Huang, S. H. R. Teo, C. Xiang, "Terminal Constraint Model Predictive Control for Image-Based Visual Servoing of UAVs with Kalman Filter-Based Moment Loss Compensation," arXiv 2605.22443, May 2026 (preprint). PDF in `papers/` | Yes (PDF first page) | User pass 1 (2026-11-23); checked against the PDF | IBVS on a static gate; KF bridges feature loss; no proof for dropouts (F7) |
+| B9 | *candidate:* Dixon group, "A Switched Systems Approach to Path Following With Intermittent State Feedback," IEEE Trans. Robot., 2019 (arXiv 1803.05584; ncr.mae.ufl.edu/papers/tro19.pdf). Authors, volume, DOI to confirm | No | — | **Closed-loop control** with observer while measured, predictor while not; closest Dixon-line paper to H3 |
+| B10 | *candidate:* "Estimation and Tracking of a Moving Target by Unmanned Aerial Vehicles," arXiv 1906.02573 (2019). Authors, venue to confirm | No | — | UAV; image-based observers with intermittent measurements, average dwell time |
 | B3 | B. Sinopoli, L. Schenato, M. Franceschetti, K. Poolla, M. I. Jordan, S. S. Sastry, "Kalman Filtering With Intermittent Observations," IEEE Trans. Autom. Control 49(9):1453–1464, Sept. 2004, DOI 10.1109/TAC.2004.834121 | Yes (dblp, author-hosted PDF) | — | Classic result: critical arrival rate for bounded error covariance. Our Kalman baseline's theory |
 
 ### Thread C — vision–UWB–IMU fusion, communication
@@ -155,6 +172,11 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 |---|---|---|---|---|
 | C1 | H. Xu, L. Wang, Y. Zhang, K. Qiu, S. Shen, "Decentralized Visual-Inertial-UWB Fusion for Relative State Estimation of Aerial Swarm," IEEE ICRA 2020, pp. 8776–8782, DOI 10.1109/ICRA40945.2020.9196944 (arXiv 2003.05138). PDF in `papers/` | Yes (PDF) | User pass 1 (2026-11-23); checked against the PDF | Yes, it exchanges data: broadcasts VIO, detections, distances over UWB (F8) |
 | C2 | *candidate:* K. Guo, X. Li, L. Xie, "Ultra-Wideband and Odometry-Based Cooperative Relative Localization With Application to Multi-UAV Formation Control," IEEE Trans. Cybern., 2020. DOI, volume, pages to confirm | No | — | Uses UWB for ranging AND communication: evidence for the D36 question |
+| C3a | *candidate:* arXiv 1809.08218 (2018): an "anchor" robot with three UWB sensors estimates a tag robot's position "without explicit inter-robot communication"; tested on two drones. Title, authors, venue to confirm | No | — | **Main C3 evidence candidate** (ranging without data exchange) |
+| C4 | *candidate:* S. van der Helm et al.?, "On-board Range-based Relative Localization for Micro Aerial Vehicles in Indoor Leader-Follower Flight," Autonomous Robots, 2019, DOI 10.1007/s10514-019-09843-6 (arXiv 1805.07171). Authors to confirm | DOI from URL only | — | Range-based leader-follower MAV flight; exchanges data over UWB (per search summary) |
+| C5 | *candidate:* "Relative Localization of Mobile Robots with Multiple Ultra-WideBand Ranging," arXiv 2107.08842 (2021). Authors, venue to confirm | No | — | Several UWB antennas per robot give relative pose (direction too) |
+| C6 | *candidate:* ETH Zurich / PULP group, UWB AoA relative localization for drones, IROS 2023 (pulp-platform.org/docs/iros2023/106256-1853.pdf). Title, authors to confirm | No | — | UWB angle of arrival gives direction, not only distance (relevant to C4) |
+| C7 | *candidate:* "ReLoki," ranging + AoA infrastructure-free relative localization in 3-D, arXiv 2401.16599 (2024). Title, authors to confirm | No | — | Same as C6 |
 
 ### Thread D — keeping the leader visible, re-acquisition
 
