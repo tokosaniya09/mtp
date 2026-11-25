@@ -1,0 +1,20 @@
+30 cells x 10 seeds in 140 s -> C:\Users\tokos\Desktop\project\mtp\results\explore_probing\summary_direction_5deg.csv
+Mean over seeds (m). est = max estimation error in gaps, side = its sideways part, form = max formation error, probe% = share of gap time spent probing
+
+leader acceleration bound 0.5 m/s^2
+T_hidden |        predict_range        |      predict_range_dir      |   predict_range_dir_bias   
+         |    est   side   form   pr% |    est   side   form   pr% |    est   side   form   pr%
+     0.5 |   0.18   0.16   0.30     0 |   0.18   0.16   0.29     0 |   0.29   0.28   0.30     0
+     1.0 |   0.38   0.37   0.44     0 |   0.30   0.29   0.33     0 |   0.46   0.46   0.41     0
+     2.0 |   0.70   0.69   0.71     0 |   0.34   0.34   0.37     0 |   0.52   0.52   0.56     0
+     3.0 |   1.22   1.21   1.22     0 |   0.36   0.36   0.40     0 |   0.55   0.54   0.59     0
+     5.0 |   1.95   1.88   1.96     0 |   0.38   0.38   0.40     0 |   0.56   0.56   0.65     0
+
+leader acceleration bound 1.0 m/s^2
+T_hidden |        predict_range        |      predict_range_dir      |   predict_range_dir_bias   
+         |    est   side   form   pr% |    est   side   form   pr% |    est   side   form   pr%
+     0.5 |   0.26   0.24   0.55     0 |   0.26   0.26   0.52     0 |   0.42   0.42   0.54     0
+     1.0 |   0.63   0.63   0.78     0 |   0.37   0.36   0.55     0 |   0.53   0.53   0.62     0
+     2.0 |   1.31   1.29   1.35     0 |   0.41   0.40   0.61     0 |   0.58   0.58   0.74     0
+     3.0 |   2.45   2.34   2.45     0 |   0.42   0.42   0.64     0 |   0.62   0.60   0.78     0
+     5.0 |   4.62   3.64   4.69     0 |   0.44   0.43   0.64     0 |   0.63   0.62   0.86     0

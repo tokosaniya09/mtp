@@ -25,7 +25,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-METHODS = ("frozen", "predict", "predict_range", "predict_range_probe")
+METHODS = ("frozen", "predict", "predict_range", "predict_range_probe", "predict_range_dir", "predict_range_dir_bias")
+# predict_range_dir: D44 option, UWB gives range AND direction (angle of arrival) during gaps, unbiased angle noise.
+# predict_range_dir_bias: same with a constant per-run angle bias the filter does not know about (F15: real AoA
+# errors depend on geometry, so they behave partly like biases).
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,8 @@ class ExploreParams:
     probe_rho: float = 0.3                # [Eng] probe radius, m (maths note sec. 5)
     probe_share: float = 0.5              # [Eng] share of a_max given to probing (maths note sec. 5)
     probe_trigger: float = 0.15           # [Eng] sideways std that switches probing on, m
+    aoa_sigma_deg: float = 15.0           # [Eng] UWB direction error, total RMS angle, deg (F15: ReLoki ~15 deg avg)
+    aoa_bias_deg: float = 10.0            # [Eng] constant direction bias per run for the *_bias method, deg
     t_first_visible: float = 5.0          # [Eng] initial visible period, s
     t_visible: float = 3.0                # [Eng] visible period between gaps, s
     n_gaps: int = 4                       # [Eng] gaps per run
@@ -120,9 +125,10 @@ class RelativeKF:
         H = np.hstack([ell, np.zeros(3)])[None, :]
         self._update(np.array([d - rn]), H, np.array([[sigma**2]]), gain_proj=proj)
 
-    def update_position(self, z: np.ndarray, sigma: float) -> None:
+    def update_position(self, z: np.ndarray, sigma: float = 0.0, R: np.ndarray | None = None) -> None:
+        """Position measurement z = r + noise, covariance sigma^2 I or a full matrix R."""
         H = np.hstack([np.eye(3), np.zeros((3, 3))])
-        self._update(z - self.x[:3], H, sigma**2 * np.eye(3))
+        self._update(z - self.x[:3], H, sigma**2 * np.eye(3) if R is None else R)
 
     def update_range(self, d: float, sigma: float, r_nom: np.ndarray | None = None) -> None:
         """Range update.
@@ -177,7 +183,15 @@ def simulate(method: str, a_leader: float, t_hidden: float, seed: int, p: Explor
     r, v = r_star.copy(), np.zeros(3)
     kf = RelativeKF(dt=p.dt, q=max(a_leader, p.q_floor) ** 2)
     kf.x = np.concatenate([r, v])
-    use_range = method in ("predict_range", "predict_range_probe")
+    use_range = method not in ("frozen", "predict")
+    use_dir = method.startswith("predict_range_dir")
+    # separate random stream for the direction sensor so the other methods keep identical noise (paired seeds)
+    rng_dir = np.random.default_rng(seed + 10_000_000)
+    sig_axis = np.deg2rad(p.aoa_sigma_deg) / np.sqrt(2.0)        # per perpendicular axis
+    bias_ang = np.zeros(2)
+    if method == "predict_range_dir_bias":
+        phi = rng_dir.uniform(0, 2 * np.pi)
+        bias_ang = np.deg2rad(p.aoa_bias_deg) * np.array([np.cos(phi), np.sin(phi)])
     probing, t_p0, n1, n2 = False, 0.0, np.zeros(3), np.zeros(3)
     w, rho = p.probe_omega, p.probe_rho
 
@@ -207,6 +221,18 @@ def simulate(method: str, a_leader: float, t_hidden: float, seed: int, p: Explor
             d_meas = np.linalg.norm(r) + (rng.normal(0, p.uwb_sigma) if noise else 0.0)
             if vis or method == "predict_range":
                 kf.update_range_los(d_meas, p.uwb_sigma)          # part A: along the line of sight only
+            elif use_dir:
+                # D44: range + direction -> relative position measurement. True direction rotated by small
+                # angles (noise + optional unknown bias) about two axes perpendicular to the line of sight.
+                ell_t = r / np.linalg.norm(r)
+                m1, m2 = _perp_basis(ell_t)
+                ang = (rng_dir.normal(0.0, sig_axis, 2) if noise else np.zeros(2)) + bias_ang
+                u = ell_t + np.tan(ang[0]) * m1 + np.tan(ang[1]) * m2
+                u /= np.linalg.norm(u)
+                ell_e = kf.x[:3] / np.linalg.norm(kf.x[:3])
+                L = np.outer(ell_e, ell_e)
+                R_dir = p.uwb_sigma**2 * L + (d_meas * sig_axis) ** 2 * (np.eye(3) - L)   # filter assumes no bias
+                kf.update_position(d_meas * u, R=R_dir)
             else:
                 kf.update_range(d_meas, p.uwb_sigma, r_nom=r_lin)  # part C: full update, probing adds sideways info
         # probing logic [Ours, exploratory]

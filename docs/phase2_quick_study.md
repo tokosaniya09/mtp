@@ -65,3 +65,41 @@ change the numbers but are unlikely to change finding 4, which follows from the 
 
 H4 (probing gives longer allowed gaps) is **not supported**. Under D43 the fallback is A. A decision is needed on
 how to replace the novelty of C (see the session summary / research log).
+
+## Addendum 2026-11-25 — direction sensing (D44)
+
+Two methods added: **predict_range_dir** (UWB range + direction during gaps, unbiased angle noise) and
+**predict_range_dir_bias** (same plus a constant angle bias per run that the filter does not know). Direction
+accuracy from F15/C12: 15° (ReLoki-level) and 5° (closer to the ~2.4° lab figure of C12). Same grid, same paired
+seeds. Data: `results/explore_probing/summary_direction.csv` (15°, bias 10°) and `summary_direction_5deg.csv`
+(5°, bias 3°).
+
+Max estimation error during gaps / max formation error (m), mean of 10 seeds:
+
+| a (m/s²) | T_hidden (s) | range only (A) | + direction 15° | + dir. 15°, 10° bias | + direction 5° | + dir. 5°, 3° bias |
+|---|---|---|---|---|---|---|
+| 0.5 | 0.5 | 0.18 / 0.30 | 0.33 / 0.31 | 0.44 / 0.34 | 0.18 / 0.29 | 0.29 / 0.30 |
+| 0.5 | 2 | 0.70 / 0.71 | 0.72 / 0.64 | 1.49 / 1.33 | 0.34 / 0.37 | 0.52 / 0.56 |
+| 0.5 | 5 | 1.95 / 1.96 | 0.93 / 0.71 | 1.57 / 1.74 | 0.38 / 0.40 | 0.56 / 0.65 |
+| 1 | 0.5 | 0.26 / 0.55 | 0.43 / 0.55 | 0.63 / 0.62 | 0.26 / 0.52 | 0.42 / 0.54 |
+| 1 | 2 | 1.31 / 1.35 | 0.99 / 0.91 | 1.66 / 1.70 | 0.41 / 0.61 | 0.58 / 0.74 |
+| 1 | 3 | 2.45 / 2.45 | 1.14 / 1.00 | 1.76 / 1.89 | 0.42 / 0.64 | 0.62 / 0.78 |
+| 1 | 5 | 4.62 / 4.69 | 1.19 / 1.01 | 1.81 / 1.99 | 0.44 / 0.64 | 0.63 / 0.86 |
+
+Findings:
+
+6. **Direction sensing does what D44 needs: the error stops growing with the gap length.** Range-only error
+   keeps growing (4.6 m at 5 s, a = 1); with direction it levels off (≈1.2 m at 15°, ≈0.44 m at 5°).
+7. **The level is set by the direction accuracy**, roughly distance × angle error (4 m × 15° ≈ 1 m;
+   4 m × 5° ≈ 0.35 m). With 5° the follower keeps the formation within ~0.4–0.9 m for any gap tested.
+8. **For short gaps (≤ 1–2 s) prediction is as good or better** than a 15° direction sensor; the noisy direction
+   even adds error at 0.5–1 s. A switched estimator that leans on prediction early in a gap and on direction later
+   would get the best of both: error ≈ min(prediction drift, direction bound). This is also a clean shape for the
+   theorem.
+9. **An unknown bias is the main risk**: 10° of bias costs ~0.6–0.8 m, and with a calm leader it is worse than
+   range only. Proposal: **calibrate the UWB direction bias with the camera while the leader is visible** (the
+   camera gives the true direction then), and use the corrected direction during gaps. Not yet tested.
+
+Gate C7 web search (2026-11-25): no paper found that combines a camera with UWB direction for communication-free
+formation, and none with a proof for the out-of-view case. Candidates C8–C12 then read (review file F17, D46):
+gate passes for now; the closest paper (C8, active camera + UWB range + VIO formation) communicates and has no proof.

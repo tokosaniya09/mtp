@@ -36,6 +36,22 @@ def test_range_update_corrects_only_along_line_of_sight():
     assert kf.x[0] > 4.5                               # along-LOS moved to explain the full range (incl. 2nd order)
 
 
+def test_direction_sensor_bounds_error_for_long_gaps():
+    # D44: with noise-free range + direction the gap error stays small even for 5 s gaps (only the filter's lag
+    # behind the leader's manoeuvres remains, ~0.12 m here), while range-only prediction drifts (~1.3 m).
+    d = simulate("predict_range_dir", a_leader=1.0, t_hidden=5.0, seed=2, noise=False)
+    r = simulate("predict_range", a_leader=1.0, t_hidden=5.0, seed=2, noise=False)
+    assert d["max_est_err_hidden"] < 0.2
+    assert r["max_est_err_hidden"] > 5 * d["max_est_err_hidden"]
+
+
+def test_direction_bias_degrades_estimate():
+    p = ExploreParams(aoa_bias_deg=10.0)
+    b = simulate("predict_range_dir_bias", a_leader=0.0, t_hidden=5.0, seed=2, p=p, noise=False)
+    # a 10 deg unknown bias at about 4 m shows up as roughly 4*tan(10 deg) = 0.7 m sideways error
+    assert 0.4 < b["max_side_err_hidden"] < 1.0
+
+
 def test_frozen_worse_than_prediction_with_turning_leader():
     f = simulate("frozen", a_leader=1.0, t_hidden=2.0, seed=3)
     pr = simulate("predict", a_leader=1.0, t_hidden=2.0, seed=3)
