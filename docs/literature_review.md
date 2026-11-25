@@ -19,7 +19,12 @@ when it temporarily cannot see the leader.
 5. **A proof**: a bound on the estimation and formation error across gaps (how long a gap is allowed), not only
    simulation
 
-**Approach chosen (D43, final): A + C.** A = prediction + UWB range during the gap with an honest dwell-time
+**Approach changed (D44, 2026-11-25): A + direction sensing.** Probing (C) was not supported by the quick study
+(`docs/phase2_quick_study.md`); the follower now also measures the direction to the leader with UWB (angle of
+arrival or several antennas). Target claim: bounded errors for any gap length. Gates: check C7 (novelty) and
+sourcing AoA accuracy incl. non-line-of-sight effects. The D43 text below is kept for the record.
+
+**Approach chosen (D43, superseded by D44): A + C.** A = prediction + UWB range during the gap with an honest dwell-time
 bound (UWB only bounds the error along the line of sight). C = **active probing**: when the sideways uncertainty
 grows too large, the follower adds a small sideways motion, within the thrust limit beta, so that the range
 changes reveal the sideways position while it keeps the formation. A is the guaranteed base and the fallback;
@@ -44,25 +49,43 @@ The gap holds only if, after reading, **no** paper has all five. Each paper's sc
 | F8 | The best-known vision–IMU–UWB swarm estimator **does use communication**: each drone broadcasts its VIO, detections and UWB distances to all others over UWB at 100 Hz. So UWB is commonly used as a data link, which strengthens the reviewer objection in C3 | C1 Fig. 2 caption, Sec. III, V | Yes (user pass 1; checked against the PDF) | 2026-11-23 |
 | F9 | A vision/IMU filter with "brief instabilities" analysis (dead-reckoning on IMU during vision loss) exists for UAV ship landing (Hespanha et al., CDC 2001, per B4). Closest multi-modal + proof precedent found so far | B4 Sec. 1–2 (citation only) | No (not yet read) | 2026-11-23 |
 | F10 | The base paper's case-study leader flies at **constant velocity** (p1 = [2.5+0.4t, −1+0.5t, 0.4t]), so a constant-velocity predictor would be exact and any gap would look "solved". Our evaluation must use a **manoeuvring** leader | A0 Sec. VI; `config/paper_case_study.yaml` (A23) | Yes | 2026-11-24 |
+| F12 | Closed-loop tracking control of a **single quadrotor** with intermittent target measurements and a switched-systems proof is established: deterministic dwell time (B13, TIE 2024), stochastic Markov switching with mean-square bounds (B11, TAES 2023), fast + slow switching with energy-dependent gains (B12, JGCD 2023). None is a formation, none uses UWB, none moves to gain information | B11, B12, B13 (checked against the PDFs) | User pass 1 (B12 summary pending) | 2026-11-24 |
+| F13 | B9 (T-RO 2019) gives the cleanest proof template for us: observer while measured (exponential decay rate λ_s), open-loop predictor while not (growth rate λ_u plus a disturbance term d̄²/(2λ_u)), Theorem 1 = min feedback dwell time (16) + max loss dwell time (17), GUUB; plus a trajectory designed to re-enter the feedback region in time | B9 Sec. IV–VI, eqs. (16)–(22) | User pass 1, checked against the PDF | 2026-11-24 |
+| F14 | **Active information gathering during measurement loss exists** (E1: expected-entropy-reduction waypoints; B4: recovery pose; B9: return trajectory), but always to regain the **same** lost measurement. None moves to make a different sensor informative while keeping formation. The observability principle behind probing is classical (bearings-/range-only target motion analysis) | E1 Sec. III-C, eq. (14); B4; B9 Sec. VI | User pass 1, checked against the PDF | 2026-11-24 |
 | F11 | [Derived, to be written up under C4] Range is nearly blind to sideways error: leader 4 m ahead moving 1 m sideways changes the range by only 0.12 m. Sideways motion of the follower makes range sensitive to it (1 m probe: 4.00 m vs 4.47 m for leader 1 m left vs right). Formation keeping (parallel flight) is exactly the motion that gives no direction information | Own geometry; agrees with the range-based leader-follower MAV paper's remark (C4 candidate, search summary only) | — | 2026-11-24 |
 
 ### 0.2 Score card: which papers cover which of the four points
 
 ✓ = yes, ✗ = no, ? = not read yet / unclear. Only read papers get ✓ or ✗.
 
-| ID | 1 Formation | 2 No comm. | 3 Prediction in gap | 4 Multi-modal (IMU/UWB) | 5 Proof for gaps | Notes |
-|---|---|---|---|---|---|---|
-| A0 (base paper) | ✓ | ✓ | ✗ | ✗ (camera only) | ✗ | Assumes continuous visual measurement |
-| B1c (Parikh 2014) | ✗ | ✓ | ✗ (frozen) | ✗ (camera only) | ✓ | Estimation only |
-| B2 (Parikh 2018 T-RO) | ✗ | ✓ | ✓ (learned model) | ✗ (camera + known camera velocity) | ✓ | Estimation only; from abstract, full read pending |
-| B4 (Li 2026 HSCC) | ✗ (one pursuer, one target) | ✓ | partly (reachable set, used to plan the recovery pose) | ✗ (camera + own VIO, no UWB) | ✓ (assumes recoverability) | Active recovery, hardware |
-| A7 (Angadi 2026 arXiv) | ✓ (1 leader, 1 follower) | ✓ | ✓ (constant-velocity KF) | partly (RGB-D, own IMU/GPS; no UWB) | ✗ | Systems paper, simulation only |
-| B6 (Wang 2026 arXiv) | ✗ (static gate) | ✓ | ✓ (KF on image moments) | ✗ (camera only) | ✗ (MPC stability without dropouts only) | Experiments |
-| C1 (Xu 2020 ICRA) | partly (swarm flight, estimation paper) | **✗ (broadcasts data over UWB)** | ✓ (UWB + VIO when out of FOV) | ✓ (camera + IMU + UWB) | ✗ | Experiments |
+Point 6 (added with D43): **moves on purpose to gain information while the leader/target is not measured**.
 
-**Reading of the score card (2026-11-23):** no paper has all five. Each point is covered by someone, but never
-together. The pairs closest to us: A7 (formation + prediction, no proof), B4 (control + proof, no formation,
-no UWB), C1 (all sensors, but uses communication and no proof).
+| ID | 1 Formation | 2 No comm. | 3 Prediction in gap | 4 Multi-modal (IMU/UWB) | 5 Proof for gaps | 6 Moves for information | Notes |
+|---|---|---|---|---|---|---|---|
+| A0 (base paper) | ✓ | ✓ | ✗ | ✗ (camera only) | ✗ | ✗ | Assumes continuous visual measurement |
+| B1c (Parikh 2014) | ✗ | ✓ | ✗ (frozen) | ✗ (camera only) | ✓ | ✗ | Estimation only |
+| B2 (Parikh 2018 T-RO) | ✗ | ✓ | ✓ (learned model) | ✗ (camera + known camera velocity) | ✓ | ✗ | Estimation only; from abstract, full read pending |
+| B4 (Li 2026 HSCC) | ✗ (one pursuer, one target) | ✓ | partly (reachable set, used to plan the recovery pose) | ✗ (camera + own VIO, no UWB) | ✓ (assumes recoverability) | ✓ (flies to a pose that **regains sight**) | Active recovery, hardware |
+| A7 (Angadi 2026 arXiv) | ✓ (1 leader, 1 follower) | ✓ | ✓ (constant-velocity KF) | partly (RGB-D, own IMU/GPS; no UWB) | ✗ | ✗ | Systems paper, simulation only |
+| B6 (Wang 2026 arXiv) | ✗ (static gate) | ✓ | ✓ (KF on image moments) | ✗ (camera only) | ✗ (MPC stability without dropouts only) | ✗ | Experiments |
+| C1 (Xu 2020 ICRA) | partly (swarm flight, estimation paper) | **✗ (broadcasts data over UWB)** | ✓ (UWB + VIO when out of FOV) | ✓ (camera + IMU + UWB) | ✗ | ✗ | Experiments |
+| E1 (Pulido 2025 ACC) | ✗ (one drone, ground target) | ✓ | ✓ (particle filter + offline-trained transformer motion model) | ✗ (camera only) | ✗ | ✓ (waypoint maximising expected entropy reduction: moves where the target is likely to be **seen again**) | Gazebo + hardware, 2-D, constant altitude |
+| B9 (Chen 2019 T-RO) | ✗ (single agent, path following) | ✓ (n/a) | ✓ (model-based predictor) | ✗ | ✓ (min feedback time, max loss time, GUUB) | ✓ (switching trajectory **returns to the feedback region** in time) | Feedback = the agent's OWN state in a region (e.g. GPS area), not a target. Sim + experiment |
+| B11 (Liang 2023 TAES) | ✗ (one quadrotor, ground target) | ✓ | ✓ (predictor) | ✗ | ✓ (stochastic: Markov switching, mean-square bounded) | ✗ | PD position + NTSMC attitude; simulation |
+| B12 (Liang 2023 JGCD) | ✗ (one quadrotor, ground target) | ✓ (GPS for own position) | ✓ (motion predictor) | ✗ | ✓ (GUUB, covers fast AND slow switching) | ✗ | Energy-dependent controller gains; simulation. User summary pending |
+| B13 (Cui 2024 TIE) | ✗ (one quadrotor, ground vehicle) | ✓ | ✓ (disturbance-observer estimates of target speed/yaw rate) | ✗ | ✓ (max dwell time, Thm 1) | ✗ | Fixed-time speed controller; air-ground experiments |
+
+**Reading of the score card (2026-11-24):** still no paper has all six. But two points are now **weaker as
+selling points on their own**:
+- Point 5: closed-loop **quadrotor control with a proof under intermittent target measurements already exists**
+  (B11, B12, B13, and B9 for general systems). Our proof is new only because of what it covers: a **formation**,
+  the base paper's **input-constrained** controller, and **UWB + probing**.
+- Point 6: moving to gain information already exists (B4, B9, E1), but always to **regain the lost measurement**
+  (get the target back in view, or get back to the feedback region). Nobody so far moves to make a **different,
+  non-line-of-sight sensor (range) informative while keeping the formation**. That is the remaining novelty of
+  part C. The underlying principle (own-ship manoeuvres make range-only or bearing-only tracking observable) is
+  classical target-motion-analysis knowledge (e.g. E1's ref. [11], Skoglar et al. 2009, bearings-only tracking),
+  so we must cite it and not claim the principle itself (new check C6).
 
 ### 0.3 Candidate claims (hypotheses, NOT results)
 
@@ -73,7 +96,7 @@ A claim moves to "supported" only when our own proof or experiments back it.
 | H1 | Predicting the leader's motion during the gap (instead of freezing the estimate) makes the error grow more slowly, so the allowed gap in a B1c-style dwell-time theorem is longer: "our method tolerates gaps N times longer than a frozen estimate, with a proof" | Open check C1 below; Phase 2 theory and simulation | **Not new on its own (F4)**: Parikh et al. already prove this for estimation. Still usable inside the closed-loop formation (H3) and as a baseline/ablation |
 | H3 | **Closed-loop version:** with the base paper's observer and constrained controller, prediction + UWB range during the gap keeps the FORMATION error (not only the estimate) bounded, with explicit conditions on visible/hidden times; the cascade stays stable | H1, H2, C1, C4; Phase 2 | Hypothesis (current main candidate) |
 | H2 | Adding the UWB distance during the gap keeps the error bounded for longer gaps than prediction alone (possibly any gap length in some directions, since range corrects the distance but not the bearing) | C3, C4; Phase 2 | **Weakened (F11):** range bounds only the along-line-of-sight error; the sideways error, which dominates when the leader turns, still grows. Part A of D43 |
-| H4 | **Active probing (part C of D43):** a sideways probing motion, switched on when the sideways uncertainty is high and sharing the thrust limit beta with formation keeping, makes the sideways error grow more slowly or stay bounded, so the allowed hidden period is longer than with A alone; the formation cost of probing is explicitly bounded | C4, C5; quick simulation; Phase 2 theory | Hypothesis (main novelty). If it fails, the paper is A alone |
+| H4 | **Active probing (part C of D43):** a sideways probing motion, switched on when the sideways uncertainty is high and sharing the thrust limit beta with formation keeping, makes the sideways error grow more slowly or stay bounded, so the allowed hidden period is longer than with A alone; the formation cost of probing is explicitly bounded | C4, C5; quick simulation; Phase 2 theory | **Not supported by the quick study (2026-11-25, `docs/phase2_quick_study.md`):** probing needs 2–4 s per cycle under the thrust limit and cannot keep up with a manoeuvring leader; no reduction of the estimation error. Decision on the replacement pending |
 
 ### 0.4 Open checks that could break the plan
 
@@ -83,7 +106,9 @@ A claim moves to "supported" only when our own proof or experiments back it.
 | C2 | Do A7, B4, B6 or C1 already have all five points? | If one does, our gap is gone and we change direction | User reads, both judge | **Answered 2026-11-23: no** (score card). Re-check with every new paper |
 | C3 | Is UWB ranging accepted as "no communication"? Standard two-way ranging exchanges radio packets (with timestamps, no state data); other schemes need clock sync. How do communication-free papers treat it? | Likely reviewer objection to D40; we need a cited argument | User reads thread C | Open. Evidence against so far: C1 uses UWB as a data link (F8). Need papers that use UWB for ranging only |
 | C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 and H4 can promise | Maths check, then explained to the user | **Answered 2026-11-24 (`docs/phase2_maths_note.md` §2–§5), user to read:** range covers along the line of sight; sideways needs oscillating probing in both sideways axes (regressor rank 3 → 7 of 9) |
-| C5 | **Thread E, prior art on active sensing:** has anyone moved a robot/drone to localise a target from range-only (or bearing-only) measurements, especially while keeping a formation? ("active sensing", "observability-aware trajectory", "range-only target localization", "persistent excitation") | Decides whether H4 is new | Search, then user reads | Open |
+| C7 | **Novelty gate for D44:** is there a communication-free, vision-based UAV formation (or leader following) that uses UWB range + direction (AoA / multi-antenna) when the camera loses the leader, especially with a stability proof? Candidates to read first: C5, C6, C7 (UWB AoA / multi-antenna), C3a | If one exists with a proof, the claim narrows again | Search, then user reads | Open |
+| C6 | Classical own-ship-manoeuvre literature for bearings-only / range-only target motion analysis (observability needs the observer to manoeuvre): find 1–2 standard references to cite for the principle behind probing | So that part C claims the closed-loop formation version, not the principle | Search, then user reads | Open |
+| C5 | **Thread E, prior art on active sensing:** has anyone moved a robot/drone to localise a target from range-only (or bearing-only) measurements, especially while keeping a formation? ("active sensing", "observability-aware trajectory", "range-only target localization", "persistent excitation") | Decides whether H4 is new | Search, then user reads | **Partly answered 2026-11-24 (F14):** active information gathering exists (E1, B4, B9) but only to regain the same measurement; C stays new in its formation/range form, pending C6 |
 
 ## 1. Review question
 
@@ -161,16 +186,16 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 | B4 | Y. Li, B. C. Yang, S. Mitra, "Visual Tracking with Intermittent Visibility: Switched Control Design and Implementation," Proc. 29th ACM Int. Conf. Hybrid Systems: Computation and Control (HSCC '26), Saint Malo, May 2026, DOI 10.1145/3801146.3805655 (arXiv 2411.08144). PDF in `papers/` | Yes (PDF) | User pass 1 (2026-11-23); checked against the PDF | Closed-loop tracking with intermittent visibility + ADT proof + hardware (F5). See note B4 |
 | B7 | *candidate (cited by B4 as [25]):* A. Parikh, T.-H. Cheng, H.-Y. Chen, W. E. Dixon, "A Switched Systems Framework for Guaranteed Convergence of Image-Based Observers With Intermittent Measurements," IEEE Trans. Robot. 33(2):266–280, 2017, DOI 10.1109/TRO.2016.2627024 | No (one web search did not find it; open the DOI) | — | Predictor with KNOWN motion model; average dwell time. Likely the most direct prior work for H1 |
 | B8 | *candidate (cited by B4 as [13]):* J. Hespanha, O. Yakimenko, I. Kaminer, A. Pascoal, "Linear Parametrically Varying Systems with Brief Instabilities: An Application to Integrated Vision/IMU Navigation," Proc. 40th IEEE CDC, 2001, pp. 2361–2371, DOI 10.1109/CDC.2001.980614 | No | — | Vision + IMU, dead-reckoning during vision loss, with proof (F9) |
-| B5 | *candidate (recent):* Z. I. Bell, R. Sun, K. Volle, P. Ganesh, ..., "Target Tracking Subject to Intermittent Measurements Using Attention Deep Neural Networks," IEEE Control Systems Letters, 2022 (per Google Scholar; the lab copy is named `csl23.pdf`). PDF in `papers/`. DOI to confirm | No | — | Recent follow-up of B1/B2; estimator + predictor |
-| B11 | *candidate (cites B2):* Y. Liang, Y. Zhu, J. Yang, L. Zhang, ..., "Tracking Control of Quadrotor With Intermittent Target Measurements: A Stochastic Switched Systems Approach," IEEE Trans. ..., 2023. Journal, DOI to confirm | No | — | **Priority: quadrotor CONTROL with intermittent target measurements + switched-systems proof** |
-| B12 | *candidate (cites B2):* Y. Liang, J. Yang, L. Zhang, S. Baldi, ..., "Switched Control Design for Quadrotor in Target Tracking with Complex Intermittent Measurements," J. Guidance, Control, and Dynamics, 2023 | No | — | **Priority: same group as B11** |
-| B13 | *candidate (cites B2):* L. Cui, H. Yang, J. Ma, Z. Zuo, "Disturbance Observer Based Ground Vehicle Tracking Control Under Intermittent Feedback for Quadrotor," IEEE Trans. ... (likely Industrial Electronics), 2024 | No | — | **Priority: quadrotor + observer + intermittent feedback** |
+| B5 | Z. I. Bell, R. Sun, K. Volle, P. Ganesh, S. A. Nivison, W. E. Dixon, "Target Tracking Subject to Intermittent Measurements Using Attention Deep Neural Networks," IEEE Control Systems Letters, vol. 7, pp. 379–384, 2023. PDF in `papers/` | Venue/pages from E1's reference list [3]; DOI to confirm | — | Recent follow-up of B1/B2; estimator + predictor |
+| B11 | Y. Liang, Y. Zhu, J. Yang, L. Zhang, M. Liu, "Tracking Control of Quadrotor With Intermittent Target Measurements: A Stochastic Switched Systems Approach," IEEE Trans. Aerosp. Electron. Syst., vol. 59, no. 5, pp. 5302–, Oct. 2023, DOI 10.1109/TAES.2023.3253664. PDF in `papers/` | Yes (PDF first page; last page number to fill) | User pass 1 (2026-11-24), checked against the PDF | Quadrotor tracking control, Markov switching, mean-square bounded; no formation (F12) |
+| B12 | Y. Liang, J. Yang, L. Zhang, S. Baldi, B. De Schutter, "Switched Control Design for Quadrotor in Target Tracking with Complex Intermittent Measurements," J. Guidance, Control, and Dynamics, vol. 46, no. 1, Jan. 2023 (Engineering Note), DOI 10.2514/1.G006599. PDF in `papers/` | Yes (PDF first page; pages to fill) | User read; **summary pending** | Fast + slow switching, energy-dependent gains, GUUB; simulation (F12) |
+| B13 | L. Cui, H. Yang, J. Ma, Z. Zuo, "Disturbance Observer Based Ground Vehicle Tracking Control Under Intermittent Feedback for Quadrotor," IEEE Trans. Ind. Electron., vol. 71, no. 10, pp. 12964–, Oct. 2024, DOI 10.1109/TIE.2023.3342273. PDF in `papers/` | Yes (PDF first page; last page to fill) | User pass 1 (2026-11-24), checked against the PDF | Quadrotor follows a ground vehicle; NDO + predictor; max dwell time; experiments (F12) |
 | B14 | *candidate (cites B2):* G. Rotithor, T. Taplin, A. P. Dani, ..., "Switching of Asymptotically Stable and Uniformly Ultimately Bounded Systems With Applications to Machine Vision," IEEE Trans. ..., 2024 | No | — | **Proof tool for C1** (switching between a UUB mode and a stable mode) |
 | B15 | *candidate (cites B2):* C. G. Harris, Z. I. Bell, R. Sun, E. A. Doucette, ..., "Target Tracking in the Presence of Intermittent Measurements by a Network of Mobile Cameras," IEEE CDC 2020 | No | — | Controller + estimator + predictor with several agents; check communication |
 | B16 | *candidate (cites B2):* M. J. McCourt, Z. I. Bell, S. A. Nivison, "Passivity-Based Target Tracking Robust to Intermittent Measurements," ACC 2022 | No | — | Alternative (passivity) analysis of estimator–predictor switching |
 | B17 | *candidate (cites B2):* A. Pulido, K. Volle, Z. I. Bell, J. J. Shin, "Transformer-based Motion Model for Robust Target Tracking under Intermittent and Noisy Measurements," IEEE/RSJ IROS 2025 | No | — | Learned motion model for the gap; low priority |
 | B6 | X. Wang, Y. Cao, W. L. W. Leong, Y. R. Tan, S. Huang, S. H. R. Teo, C. Xiang, "Terminal Constraint Model Predictive Control for Image-Based Visual Servoing of UAVs with Kalman Filter-Based Moment Loss Compensation," arXiv 2605.22443, May 2026 (preprint). PDF in `papers/` | Yes (PDF first page) | User pass 1 (2026-11-23); checked against the PDF | IBVS on a static gate; KF bridges feature loss; no proof for dropouts (F7) |
-| B9 | *candidate:* Dixon group, "A Switched Systems Approach to Path Following With Intermittent State Feedback," IEEE Trans. Robot., 2019 (arXiv 1803.05584; ncr.mae.ufl.edu/papers/tro19.pdf). Authors, volume, DOI to confirm | No | — | **Closed-loop control** with observer while measured, predictor while not; closest Dixon-line paper to H3 |
+| B9 | H.-Y. Chen, Z. I. Bell, P. Deptula, W. E. Dixon, "A Switched Systems Approach to Path Following With Intermittent State Feedback," IEEE Trans. Robot., vol. 35, no. 3, pp. 725–, June 2019, DOI 10.1109/TRO.2019.2899269. PDF in `papers/` | Yes (PDF first page; last page to fill) | User pass 1 (2026-11-24), checked against the PDF | **Proof template** (F13): observer/predictor switching, min/max dwell times, return trajectory |
 | B10 | *candidate:* "Estimation and Tracking of a Moving Target by Unmanned Aerial Vehicles," arXiv 1906.02573 (2019). Authors, venue to confirm | No | — | UAV; image-based observers with intermittent measurements, average dwell time |
 | B3 | B. Sinopoli, L. Schenato, M. Franceschetti, K. Poolla, M. I. Jordan, S. S. Sastry, "Kalman Filtering With Intermittent Observations," IEEE Trans. Autom. Control 49(9):1453–1464, Sept. 2004, DOI 10.1109/TAC.2004.834121 | Yes (dblp, author-hosted PDF) | — | Classic result: critical arrival rate for bounded error covariance. Our Kalman baseline's theory |
 
@@ -197,7 +222,7 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 
 | ID | Paper | Verified | Read | Relevance |
 |---|---|---|---|---|
-| E1 | *candidate (cites B2):* A. Pulido, K. Volle, K. Waters, Z. I. Bell, ..., "Uncertainty-Aware Guidance for Target Tracking Subject to Intermittent Measurements Using Motion Model Learning," ACC 2025 (arXiv version exists) | No | — | **Priority: a guidance law that uses the uncertainty during measurement loss: closest to part C so far** |
+| E1 | A. Pulido, K. Volle, K. Waters, Z. I. Bell, P. Ganesh, J. Shin, "Uncertainty-Aware Guidance for Target Tracking subject to Intermittent Measurements using Motion Model Learning," in Proc. American Control Conf. (ACC), Denver, CO, USA, July 2025, pp. 3140–3145. PDF in `papers/` | Yes (PDF; DOI to fill) | User pass 1 (2026-11-24), checked against the PDF | Moves to regain sight via expected entropy reduction; no proof, no formation, camera only (F14) |
 | E2 | *candidate (cites B2):* L. Fairfax, P. Vela, "A Concurrent Learning Approach to Monocular Vision Range Regulation of Leader/Follower Systems," Autonomous Robots, 2024 | No | — | Leader–follower; recovering range from monocular vision with excitation (concurrent learning) |
 | E3 | *candidate (cites B2):* J. Chen, "Active Information Gathering Using Distributed Mobile Sensing Networks," PhD thesis, 2021 | No | — | Background for thread E; low priority |
 | E4 | *candidate (cites B2):* J. Á. Chacón Rivas, B. Yi, "A Globally Convergent Observer for Estimating Sphere Structures with Inertial Measurements," IFAC-PapersOnLine, 2025 | No | — | Sphere marker + IMU observer: related to our feature model; low–medium |
@@ -361,6 +386,81 @@ Draft note, 2026-11-23, pass 1 (user to read and correct).
 8. Does not do: proof, long occlusions, UWB, constrained control.
 9. Reusable: setup is close to our Phase 3 Gazebo plan; constant-velocity KF is a natural baseline.
 10. Not understood:
+
+### E1 Pulido 2025 (ACC), uncertainty-aware guidance with intermittent measurements
+Read by: user, 2026-11-24, pass 1. Checked against the PDF.
+
+User's summary: the drone follows a vehicle moving on the ground. It uses a transformer neural network to learn the
+vehicle's movement when it is visible and a particle filter to predict the position when the vehicle is not in
+view. Simulations with a quadcopter and a TurtleBot performed better than the baseline.
+
+Corrections:
+- The transformer motion model is trained **offline** from half an hour of earlier position data (Sec. V-B), not
+  while the target is visible.
+- The **main contribution was missing**: an information-driven **guidance law**. The drone picks its next waypoint
+  as the one with the maximum expected entropy reduction (eqs. (8)–(14)), i.e. it **moves to where it is most
+  likely to see the target again**. This is point 6 of our score card.
+- Validation: Gazebo simulation (10 runs) **and** hardware (quadcopter + TurtleBot, motion capture), against
+  three baselines (lawnmower, particle-filter mean, Kalman filter).
+
+Key points: one drone at constant altitude, 2-D target on a road network, camera only, no proof, no formation.
+Relevance: closest work to part C so far, but it moves to **regain the camera measurement**, not to make another
+sensor informative while keeping formation (F14).
+
+### B9 Chen 2019 (T-RO), switched path following with intermittent state feedback
+Read by: user, 2026-11-24, pass 1. Checked against the PDF.
+
+User's summary: the drone keeps moving on a desired path. It uses an observer when feedback is available and a
+predictor when it is not, switches between the two, and the error stays bounded. It also states how long the
+drone can stay outside the feedback-available region.
+
+Corrections / additions:
+- It is written for a **general uncertain nonlinear system** $\dot x = f(x,t)+v+d$; the experiment uses a
+  quadcopter.
+- "Feedback" is the agent's **own state**, available only inside a known region (e.g. where GPS or a landmark is
+  available). It is not about seeing a target.
+- The agent **plans its own return**: a switching trajectory re-enters the feedback region before the error grows
+  too large (Sec. VI).
+
+Main result (Theorem 1): GUUB if every visit to the feedback region lasts at least (16) and every absence at most
+(17). Lyapunov function decays at $\lambda_s$ with feedback and grows at $\lambda_u$ plus a disturbance term
+$\bar d^2/(2\lambda_u)$ without. Reusable: **proof template for Section VI** (F13), including the additive term
+we need for C1.
+
+### B11 Liang 2023 (TAES), quadrotor tracking with intermittent target measurements, stochastic switching
+Read by: user, 2026-11-24, pass 1. Checked against the PDF.
+
+User's summary: the drone follows a target using two modes, measurement available and unavailable. It uses a
+Markov process to switch between the two modes and designs a different PD controller for each mode. When
+measurements are lost the drone uses the predicted position to follow the object with the PD controller.
+
+Check: correct. Additions: the target is on the ground; the attitude loop is a nonsingular terminal sliding-mode
+controller and the position loop PD; the result is **mean-square boundedness** (stochastic), and the paper
+argues that Markov switching is more realistic than deterministic dwell-time bounds, because losses are random.
+Simulation only. Relevance: reviewers may ask why we use deterministic dwell times; this paper is the
+alternative (F12).
+
+### B13 Cui 2024 (TIE), disturbance-observer-based ground vehicle tracking under intermittent feedback
+Read by: user, 2026-11-24, pass 1. Checked against the PDF.
+
+User's summary: following a quadrotor between intermittent measurements; measurements used when available,
+prediction when not; an energy-dependent controller adjusts gains to handle rapid and slow switching.
+
+Corrections:
+- The quadrotor follows a **ground vehicle** (not another quadrotor).
+- The "energy-dependent gains for fast and slow switching" belong to **B12** (Liang 2023 JGCD), not to this paper.
+- What this paper does: a nonlinear **disturbance observer** treats the target's unknown speed and yaw rate as a
+  disturbance and estimates them; when the target is lost, the controller uses these estimates to predict; a
+  **fixed-time velocity controller**; Theorem 1 gives a **maximum** time without measurement; **experiments** on
+  an air–ground platform.
+
+Relevance: F12. The disturbance-observer view (leader motion as an estimated disturbance) is close to the base
+paper's adaptive term $\bar\zeta$.
+
+### B12 Liang 2023 (JGCD), switched control with complex intermittent measurements
+Read by: user, 2026-11-24 (summary pending). From the PDF: fast **and** slow switching (no minimum measurement
+time needed), switched PD controller with **energy-dependent gains**, GUUB, simulation; when the target is lost
+the quadrotor follows a predicted target motion; own position from GPS.
 
 ## 7. Emerging gap statement (rewritten as evidence comes in)
 
