@@ -52,6 +52,8 @@ The gap holds only if, after reading, **no** paper has all five. Each paper's sc
 | F12 | Closed-loop tracking control of a **single quadrotor** with intermittent target measurements and a switched-systems proof is established: deterministic dwell time (B13, TIE 2024), stochastic Markov switching with mean-square bounds (B11, TAES 2023), fast + slow switching with energy-dependent gains (B12, JGCD 2023). None is a formation, none uses UWB, none moves to gain information | B11, B12, B13 (checked against the PDFs) | User pass 1 (B12 summary pending) | 2026-11-24 |
 | F13 | B9 (T-RO 2019) gives the cleanest proof template for us: observer while measured (exponential decay rate λ_s), open-loop predictor while not (growth rate λ_u plus a disturbance term d̄²/(2λ_u)), Theorem 1 = min feedback dwell time (16) + max loss dwell time (17), GUUB; plus a trajectory designed to re-enter the feedback region in time | B9 Sec. IV–VI, eqs. (16)–(22) | User pass 1, checked against the PDF | 2026-11-24 |
 | F14 | **Active information gathering during measurement loss exists** (E1: expected-entropy-reduction waypoints; B4: recovery pose; B9: return trajectory), but always to regain the **same** lost measurement. None moves to make a different sensor informative while keeping formation. The observability principle behind probing is classical (bearings-/range-only target motion analysis) | E1 Sec. III-C, eq. (14); B4; B9 Sec. VI | User pass 1, checked against the PDF | 2026-11-24 |
+| F15 | **Direction from UWB on a small drone is coarse.** ReLoki (4-antenna AoA, 65 g): bearing error ~15° on average in good directions, up to 45° and >100° at some elevations, range ~25 cm, fails beyond ~8 m, line of sight only, raw output "very noisy with many jumps". Three antennas on one drone (C3a): relative-position RMSE 0.70–1.42 m. At our 4 m spacing, 15° is ~1 m sideways. **So D44 gives a bound for any gap length, but a ~1 m-level one unless filtering with the IMU helps; non-line-of-sight behaviour is unstudied** (ReLoki lists it as future work) | C7 Sec. IV; C3a Table II | Pass 1, note for the user to check | 2026-11-25 |
+| F16 | **C3 evidence:** most UWB formation work exchanges data over the UWB link (C1, C2, C4, C5, C6). C3a is the exception: no explicit communication, and the authors call ranging "an implicit communication mechanism, which we consider as a ranging mechanism similar to the case of the laser range finder with a receiver". Our argument can follow it: the leader carries a UWB responder that, like the base paper's sphere marker, is cooperative hardware but carries no state information | C3a Sec. III–IV; C1, C2, C4, C5, C6 | Pass 1 | 2026-11-25 |
 | F11 | [Derived, to be written up under C4] Range is nearly blind to sideways error: leader 4 m ahead moving 1 m sideways changes the range by only 0.12 m. Sideways motion of the follower makes range sensitive to it (1 m probe: 4.00 m vs 4.47 m for leader 1 m left vs right). Formation keeping (parallel flight) is exactly the motion that gives no direction information | Own geometry; agrees with the range-based leader-follower MAV paper's remark (C4 candidate, search summary only) | — | 2026-11-24 |
 
 ### 0.2 Score card: which papers cover which of the four points
@@ -74,6 +76,12 @@ Point 6 (added with D43): **moves on purpose to gain information while the leade
 | B11 (Liang 2023 TAES) | ✗ (one quadrotor, ground target) | ✓ | ✓ (predictor) | ✗ | ✓ (stochastic: Markov switching, mean-square bounded) | ✗ | PD position + NTSMC attitude; simulation |
 | B12 (Liang 2023 JGCD) | ✗ (one quadrotor, ground target) | ✓ (GPS for own position) | ✓ (motion predictor) | ✗ | ✓ (GUUB, covers fast AND slow switching) | ✗ | Energy-dependent controller gains; simulation. User summary pending |
 | B13 (Cui 2024 TIE) | ✗ (one quadrotor, ground vehicle) | ✓ | ✓ (disturbance-observer estimates of target speed/yaw rate) | ✗ | ✓ (max dwell time, Thm 1) | ✗ | Fixed-time speed controller; air-ground experiments |
+| C3a (Güler 2018/2021) | partly (2 drones, relative position keeping, 2-D) | **✓ (no explicit communication)** | n/a (UWB always on; no camera) | partly (3 UWB antennas on one drone + optical flow; no camera) | ✗ | ✗ | Closest to D44 on the sensing side; RMSE 0.70–1.42 m |
+| C7 (ReLoki 2024) | ✗ (localization only) | partly (each fix rides on a message transaction; no state data needed) | n/a | partly (UWB range + AoA; no camera, no IMU fusion yet) | ✗ | ✗ | Bearing ~15° average, worse at some elevations; LOS only |
+| C6 (Schindler 2023 IROS) | ✓ (leader + nano-UAV swarm, nearly static) | ✗ (exchanges velocities and ranges) | n/a | partly (UWB range + odometry) | ✗ | ✗ | 38.5 cm formation error |
+| C5 (Cao 2021 IROS) | ✗ (ground robots, localization) | ✗ (central server) | n/a | partly (several UWB nodes + odometry) | ✗ | ✗ | 0.31 m / 4.9° |
+| C4 (van der Helm 2019) | ✓ (leader-follower flight) | ✗ (shares odometry over UWB) | n/a | partly (UWB range + shared odometry) | ✗ (observability analysis only) | partly (relative manoeuvres needed for observability) | Confirms F11 |
+| C2 (Guo 2020 TCYB) | ✓ (2-D formation flights) | ✗ (UWB ranging and communication network) | n/a | partly (UWB range + odometry) | ✓ (bounded estimation error, Thms 1–2) | ✗ | Same journal as our target |
 
 **Reading of the score card (2026-11-24):** still no paper has all six. But two points are now **weaker as
 selling points on their own**:
@@ -104,9 +112,9 @@ A claim moves to "supported" only when our own proof or experiments back it.
 |---|---|---|---|---|
 | C1 | Does the base paper's observer (6) satisfy B1c's Assumption 3 (exponential convergence while visible)? Its proof gives bounded (boundary-layer) convergence, not exact exponential convergence | If not, the B1c template needs an ultimately-bounded version before H1 can be proved | Maths check, then explained to the user | **Answered 2026-11-24 (`docs/phase2_maths_note.md` §6), user to read:** not exactly (exponential only to a ball; adaptive gain does not decay); use the additive-term dwell-time form of B4 |
 | C2 | Do A7, B4, B6 or C1 already have all five points? | If one does, our gap is gone and we change direction | User reads, both judge | **Answered 2026-11-23: no** (score card). Re-check with every new paper |
-| C3 | Is UWB ranging accepted as "no communication"? Standard two-way ranging exchanges radio packets (with timestamps, no state data); other schemes need clock sync. How do communication-free papers treat it? | Likely reviewer objection to D40; we need a cited argument | User reads thread C | Open. Evidence against so far: C1 uses UWB as a data link (F8). Need papers that use UWB for ranging only |
+| C3 | Is UWB ranging accepted as "no communication"? Standard two-way ranging exchanges radio packets (with timestamps, no state data); other schemes need clock sync. How do communication-free papers treat it? | Likely reviewer objection to D40; we need a cited argument | User reads thread C | **Largely answered 2026-11-25 (F16):** C3a does UWB localization of another drone without explicit communication and frames ranging as "implicit communication ... similar to a laser range finder with a receiver". Argument: the leader's UWB responder is cooperative hardware like the sphere marker, with no state data. Most other UWB work does exchange data (C1, C2, C4, C5, C6), so we must state this clearly. User to confirm the wording |
 | C4 | Range-only measurements give distance, not direction: which parts of the relative position stay unobservable during the gap? | Decides what H2 and H4 can promise | Maths check, then explained to the user | **Answered 2026-11-24 (`docs/phase2_maths_note.md` §2–§5), user to read:** range covers along the line of sight; sideways needs oscillating probing in both sideways axes (regressor rank 3 → 7 of 9) |
-| C7 | **Novelty gate for D44:** is there a communication-free, vision-based UAV formation (or leader following) that uses UWB range + direction (AoA / multi-antenna) when the camera loses the leader, especially with a stability proof? Candidates to read first: C5, C6, C7 (UWB AoA / multi-antenna), C3a | If one exists with a proof, the claim narrows again | Search, then user reads | Open |
+| C7 | **Novelty gate for D44:** is there a communication-free, vision-based UAV formation (or leader following) that uses UWB range + direction (AoA / multi-antenna) when the camera loses the leader, especially with a stability proof? Candidates to read first: C5, C6, C7 (UWB AoA / multi-antenna), C3a | If one exists with a proof, the claim narrows again | Search, then user reads | **Papers read so far (2026-11-25): none combines a camera with UWB direction, and none has a proof for gaps** (C3a, C5, C6, C7; C2/C4 range only). A dedicated web search for camera + UWB-AoA formation is still to do before closing |
 | C6 | Classical own-ship-manoeuvre literature for bearings-only / range-only target motion analysis (observability needs the observer to manoeuvre): find 1–2 standard references to cite for the principle behind probing | So that part C claims the closed-loop formation version, not the principle | Search, then user reads | Open |
 | C5 | **Thread E, prior art on active sensing:** has anyone moved a robot/drone to localise a target from range-only (or bearing-only) measurements, especially while keeping a formation? ("active sensing", "observability-aware trajectory", "range-only target localization", "persistent excitation") | Decides whether H4 is new | Search, then user reads | **Partly answered 2026-11-24 (F14):** active information gathering exists (E1, B4, B9) but only to regain the same measurement; C stays new in its formation/range form, pending C6 |
 
@@ -204,12 +212,12 @@ Rows marked *candidate* came from a search summary only: details may be wrong un
 | ID | Paper | Verified | Read | Relevance |
 |---|---|---|---|---|
 | C1 | H. Xu, L. Wang, Y. Zhang, K. Qiu, S. Shen, "Decentralized Visual-Inertial-UWB Fusion for Relative State Estimation of Aerial Swarm," IEEE ICRA 2020, pp. 8776–8782, DOI 10.1109/ICRA40945.2020.9196944 (arXiv 2003.05138). PDF in `papers/` | Yes (PDF) | User pass 1 (2026-11-23); checked against the PDF | Yes, it exchanges data: broadcasts VIO, detections, distances over UWB (F8) |
-| C2 | *candidate:* K. Guo, X. Li, L. Xie, "Ultra-Wideband and Odometry-Based Cooperative Relative Localization With Application to Multi-UAV Formation Control," IEEE Trans. Cybern., 2020. DOI, volume, pages to confirm | No | — | Uses UWB for ranging AND communication: evidence for the D36 question |
-| C3a | *candidate:* arXiv 1809.08218 (2018): an "anchor" robot with three UWB sensors estimates a tag robot's position "without explicit inter-robot communication"; tested on two drones. Title, authors, venue to confirm | No | — | **Main C3 evidence candidate** (ranging without data exchange) |
-| C4 | *candidate:* S. van der Helm et al.?, "On-board Range-based Relative Localization for Micro Aerial Vehicles in Indoor Leader-Follower Flight," Autonomous Robots, 2019, DOI 10.1007/s10514-019-09843-6 (arXiv 1805.07171). Authors to confirm | DOI from URL only | — | Range-based leader-follower MAV flight; exchanges data over UWB (per search summary) |
-| C5 | *candidate:* "Relative Localization of Mobile Robots with Multiple Ultra-WideBand Ranging," arXiv 2107.08842 (2021). Authors, venue to confirm | No | — | Several UWB antennas per robot give relative pose (direction too) |
-| C6 | *candidate:* ETH Zurich / PULP group, UWB AoA relative localization for drones, IROS 2023 (pulp-platform.org/docs/iros2023/106256-1853.pdf). Title, authors to confirm | No | — | UWB angle of arrival gives direction, not only distance (relevant to C4) |
-| C7 | *candidate:* "ReLoki," ranging + AoA infrastructure-free relative localization in 3-D, arXiv 2401.16599 (2024). Title, authors to confirm | No | — | Same as C6 |
+| C2 | K. Guo, X. Li, L. Xie, "Ultra-Wideband and Odometry-Based Cooperative Relative Localization With Application to Multi-UAV Formation Control," IEEE Trans. Cybern., vol. 50, no. 6, pp. 2590–, June 2020 (DOI likely 10.1109/TCYB.2019.2905570, to confirm). PDF in `papers/` | Yes (PDF first page; DOI and last page to confirm) | Pass 1 (2026-11-25), note written for the user to check | UWB ranging **and communication** network; bounded-error theorems for the estimate; 2-D formation flights (F16) |
+| C3a | S. Güler, M. Abdelkader, J. S. Shamma, "Infrastructure-free Localization of Aerial Robots with Ultrawideband Sensors," arXiv 1809.08218, 2018. Published version (per ReLoki ref. [2]): "Peer-to-Peer Relative Localization of Aerial Robots with Ultrawideband Sensors," IEEE Trans. Control Syst. Technol., vol. 29, no. 5, pp. 1981–1996, 2021. PDF (arXiv) in `papers/` | arXiv yes; journal version to confirm | Pass 1 (2026-11-25), note written for the user to check | **Three UWB antennas on one drone, no explicit communication**; 2-D formation control; RMSE 0.70–1.42 m; key C3 and D44 reference (F15, F16) |
+| C4 | S. van der Helm, K. N. McGuire, M. Coppola, G. C. H. E. de Croon, "On-board Range-based Relative Localization for Micro Aerial Vehicles in Indoor Leader-Follower Flight," Autonomous Robots, 2019, DOI 10.1007/s10514-019-09843-6 (arXiv 1805.07171). PDF (arXiv) in `papers/` | arXiv yes; journal DOI from the publisher URL | Pass 1 (2026-11-25), note written for the user to check | Range + **shared** odometry over UWB; observability analysis: no parallel flight with range only (confirms F11) |
+| C5 | Z. Cao, R. Liu, C. Yuen, A. Athukorala, B. K. K. Ng, M. Mathanraj, U.-X. Tan, "Relative Localization of Mobile Robots with Multiple Ultra-WideBand Ranging Measurements," IEEE/RSJ IROS 2021, pp. 5857–5863 (per ReLoki ref. [18]); arXiv 2107.08842. PDF in `papers/` | arXiv yes; pages from a citing paper | Pass 1 (2026-11-25), note written for the user to check | Several UWB nodes per ground robot; centralized server; 0.31 m / 4.9° with odometry |
+| C6 | D. Schindler, V. Niculescu, T. Polonelli, D. Palossi, L. Benini, M. Magno, "A Relative Infrastructure-less Localization Algorithm for Decentralized and Autonomous Swarm Formation," IEEE/RSJ IROS 2023. PDF in `papers/` | PDF first page; pages/DOI to fill | Pass 1 (2026-11-25), note written for the user to check | **Range-based, not AoA** (search summary was wrong); exchanges velocities and ranges; 38.5 cm formation error, 25 s convergence |
+| C7 | J. Prince Mathew, C. Nowzari, "ReLoki: Infrastructure-free Distributed Relative Localization using On-board UWB Antenna Arrays," arXiv 2401.16599, 2024 (2-page extended abstract). PDF in `papers/` | arXiv yes | Pass 1 (2026-11-25), note written for the user to check | **UWB range + angle of arrival**, 4-antenna array, 65 g; bearing error ~15° average in good directions (up to 45° and >100° at some elevations); range ~25 cm up to 7 m; line of sight only (F15) |
 
 ### Thread D — keeping the leader visible, re-acquisition
 
@@ -458,9 +466,58 @@ Relevance: F12. The disturbance-observer view (leader motion as an estimated dis
 paper's adaptive term $\bar\zeta$.
 
 ### B12 Liang 2023 (JGCD), switched control with complex intermittent measurements
-Read by: user, 2026-11-24 (summary pending). From the PDF: fast **and** slow switching (no minimum measurement
-time needed), switched PD controller with **energy-dependent gains**, GUUB, simulation; when the target is lost
-the quadrotor follows a predicted target motion; own position from GPS.
+Read by: user, 2026-11-24. Summary written 2026-11-25 from the PDF at the user's request (pass 1); user to check.
+
+Summary: a quadrotor follows a ground target whose distance it measures with on-board sensors; its own position
+comes from GPS. When the target is lost, a motion predictor supplies the target's position and velocity. Earlier
+switched-systems work needs every measured period to be longer than a fixed dwell time; this paper drops that
+by grouping switches into "stages", so the measurement may also return only briefly (**fast switching**, e.g. the
+target glimpsed through a gap between obstacles); only the time without measurement is capped ($T_i\le T_{max}$).
+The position controller is PD with gains that change from stage to stage according to the system "energy"
+(Lyapunov value), the **energy-dependent gains**; the attitude loop is a nonsingular terminal sliding-mode
+controller. Theorem 1 gives GUUB. Simulation only.
+
+Useful for us: (1) the remark that the error bound during a loss depends only on the loss duration and the
+target's maximum velocity, so it holds for **any** predictor; (2) the "stage" idea, if our visible periods can be
+very short. Still a maximum loss time, single quadrotor, no formation, no UWB.
+
+### UWB papers read 2026-11-25 for D44 (direction) and C3 (communication)
+Pass 1, written at the user's request from the PDFs; user to check. Questions asked of each: does it need
+communication, how accurate is the relative position or direction, is there a proof?
+
+**C7 ReLoki (Prince Mathew, Nowzari, arXiv 2024, 2 pages).** Four UWB modules with a tetrahedral 4-antenna array
+(65 g) give range (two-way ranging) and 3-D direction (phase difference of arrival) of another agent. Communication:
+each fix is part of a message transaction (handshake, one data packet, ranging, bearing); the data packet can
+carry anything, so state data are not needed, but packets are exchanged. Accuracy: bearing within ~15° on average
+in good directions, up to 45° near some azimuths and >100° at low elevations (electronics in the signal path);
+range ~25 cm up to 7 m, unreliable from 8 m; about 20 fixes per second for two agents; raw output "very noisy with
+many jumps". Only line of sight; NLOS listed as future work. No proof, no control. → F15.
+
+**C3a Güler, Abdelkader, Shamma (arXiv 2018; IEEE TCST 2021).** An "anchor" drone carries three UWB sensors (a
+right triangle, 0.44 m sides in simulation) and localizes a "tag" drone with one UWB sensor using a dual
+Monte-Carlo (particle) filter, in 2-D with constant altitude and heading. **No explicit communication**; ranging is
+described as "implicit communication ... similar to a laser range finder with a receiver". Simple formation
+control (relative position keeping) on two drones, indoor and outdoor. Accuracy: indoor RMSE 0.70–1.42 m. No proof.
+→ F15, F16; the closest sensing set-up to D44, but without a camera, without intermittency and without a proof.
+
+**C6 Schindler et al. (IROS 2023).** Range-only (no angle of arrival) relative pose of nano-UAVs without heading
+measurements, approximate maximum likelihood, no initialization needed. Communication: yes, drones receive each
+other's velocities and distances (in the experiments a computer in the loop). Leader + swarm in a nearly static
+formation: 38.5 cm mean formation error, 25 s convergence. No proof.
+
+**C5 Cao et al. (IROS 2021).** Several UWB nodes on each ground robot; pose from all node-to-node ranges plus
+odometry (sliding-window optimization + particle filter). Centralized: all robots send measurements to a server.
+0.31 m / 4.9° with odometry (0.53 m / 7.4° without), 2-D. No proof. Notes that small node spacing needs very
+accurate ranging.
+
+**C4 van der Helm et al. (Autonomous Robots 2019).** Range-based leader-follower flight of micro air vehicles
+indoors; the drones **share** velocities, accelerations, yaw rates and height over UWB. Formal observability
+analysis: without a common heading, observability needs relative manoeuvres, and leader-follower flight "does not
+allow for the MAVs to fly parallel trajectories" — the same conclusion as our F11. No stability proof.
+
+**C2 Guo, Li, Xie (IEEE TCYB 2020).** UWB "ranging and communication" network: drones exchange velocities and
+data packets; consensus-based fusion of direct and indirect relative-position estimates in 2-D; Theorems 1–2 prove
+bounded estimation error under bounded noise; formation flights. Same journal as our target; uses communication.
 
 ## 7. Emerging gap statement (rewritten as evidence comes in)
 
