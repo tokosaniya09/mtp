@@ -171,7 +171,9 @@ paper's controller (Q = 10 I, R = 8 I, β = 5) was designed and tested only for 
 manoeuvring leader, the formation error is dominated by the controller's softness, not by our estimator, unless
 the leader is gentle (ζ ≲ 0.1 m/s²).
 
-## 4. Decision needed (yours): how to handle the soft controller
+## 4. Decision: how to handle the soft controller
+
+**Decided 2026-11-26 (D50): option (a) for the main results, plus one (b) experiment.**
 
 | Option | What | Pro | Con |
 |---|---|---|---|

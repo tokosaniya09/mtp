@@ -1,0 +1,81 @@
+"""Two-stage estimator while the leader is hidden (D45, D48); maths note 2 §3, eqs. (N2.2)-(N2.6).
+
+[Ours] Same state layout as the base observer (src/vsfc/observer.py): z = [e_hat (3), v_hat (3), zeta_hat (1)],
+so the estimator can take over the observer's slots when the leader disappears. With r_hat = x* (e_hat + s*)
+(paper draft footnote 1, r = x* s):
+
+Stage 1 (0 <= tau < tau_c), pure prediction, leader assumed to keep its velocity (N2.2):
+    e_hat_dot = v_hat / x*
+    v_hat_dot = -g e3 + R_j f_Tj e3 / m_j          (= -a_j, the follower's own acceleration, known)
+Stage 2 (tau >= tau_c), correction with the UWB position measurement z (N2.1), (N2.4):
+    y         = z - x* (e_hat + s*)                 innovation, m
+    e_hat_dot = v_hat / x* + (L1 / x*) y,  L1 = 2 omega
+    v_hat_dot = -g e3 + R_j f_Tj e3 / m_j + L2 y,  L2 = omega^2
+Both stages: zeta_hat_dot = 0 (adaptive gain frozen during gaps, note 1 §7).
+
+Error dynamics (r_tilde = x* e_tilde): stage 1 r_tilde_dot = v_tilde, v_tilde_dot = a_i; stage 2
+r_tilde_dot = -L1 (r_tilde + w) + v_tilde, v_tilde_dot = a_i - L2 (r_tilde + w), w = z - r (Lemma 1).
+Worst-case gains (note 2 table): a -> r 1/omega^2, w -> r 1.27, a -> v 0.736/omega, w -> v 0.736 omega.
+
+Units: e dimensionless (feature), v m/s, z and y m, omega 1/s, tau_c s. Plant-agnostic (working rule 10).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from vsfc.dynamics import E3
+from vsfc.observer import unpack_observer_state
+
+GAIN_W_TO_R = 1.2707     # integral of |impulse response| of (2 w s + w^2)/(s + w)^2, any w (note 2 §3.2)
+GAIN_A_TO_V = 0.7358     # = 2/e, times 1/w (a -> v) or w (w -> v)
+
+
+def ball_bounds(omega: float, zeta: float, w_bar: float) -> tuple[float, float]:
+    """(N2.5): worst-case per-axis (B_r m, B_v m/s) of stage 2 after its transient."""
+    return zeta / omega ** 2 + GAIN_W_TO_R * w_bar, GAIN_A_TO_V * (zeta / omega + omega * w_bar)
+
+
+def switch_time(omega: float, zeta: float, w_bar: float) -> float:
+    """(N2.6): tau_c = sqrt(2 B_r / zeta); infinite (never switch) if zeta = 0 (prediction is then exact)."""
+    if zeta <= 0.0:
+        return float("inf")
+    return float(np.sqrt(2.0 * ball_bounds(omega, zeta, w_bar)[0] / zeta))
+
+
+@dataclass(frozen=True)
+class TwoStageHiddenEstimator:
+    """x_star m; s_star (3,); m_j kg; g m/s^2; omega 1/s (stage-2 speed); tau_c s (switch time)."""
+
+    x_star: float
+    s_star: np.ndarray
+    m_j: float
+    g: float
+    omega: float
+    tau_c: float
+
+    @property
+    def gains(self) -> tuple[float, float]:
+        return 2.0 * self.omega, self.omega ** 2
+
+    def stage(self, tau: float) -> int:
+        """1 (prediction) or 2 (correction), tau = time since the leader was lost."""
+        return 1 if tau < self.tau_c else 2
+
+    def derivatives(self, z: np.ndarray, tau: float, thrust_vec: np.ndarray,
+                    z_meas: np.ndarray | None) -> np.ndarray:
+        """Time derivative of z = [e_hat, v_hat, zeta_hat] (7,).
+
+        tau: time since the start of the hidden interval, s; thrust_vec: physical R_j f_Tj e3, (3,) N;
+        z_meas: latest (held) UWB position measurement (N2.1), (3,) m, or None (no sample yet -> stage 1)."""
+        e_hat, v_hat, _ = unpack_observer_state(z)
+        e_hat_dot = v_hat / self.x_star
+        v_hat_dot = -self.g * E3 + np.asarray(thrust_vec, float) / self.m_j
+        if self.stage(tau) == 2 and z_meas is not None:
+            L1, L2 = self.gains
+            y = np.asarray(z_meas, float) - self.x_star * (e_hat + self.s_star)
+            e_hat_dot = e_hat_dot + (L1 / self.x_star) * y
+            v_hat_dot = v_hat_dot + L2 * y
+        return np.concatenate([e_hat_dot, v_hat_dot, [0.0]])
