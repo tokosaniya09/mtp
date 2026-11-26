@@ -1,6 +1,6 @@
 # III. Problem Formulation
 
-<!-- Draft 1, 2026-11-24. III-A to III-E restate the model of the base paper [Paper]; equation numbers in comments
+<!-- Draft 2, 2026-11-25 (D44, D45: UWB direction (9), Remark 3, Problem 1 revised). III-A to III-E restate the model of the base paper [Paper]; equation numbers in comments
 are the base paper's, checked against docs/equation_map.md (transcribed from the PDF). III-F to III-H are [Ours]
 and provisional until the Phase 2 design is fixed. Equation numbers (1)-(9) below are this paper's own. -->
 
@@ -143,7 +143,7 @@ deriving them is one of the results of Section VI.
 
 ## G. Onboard Sensors Used While the Leader Is Hidden
 
-<!-- [Ours] provisional; sensor set fixed by D40 -->
+<!-- [Ours] provisional; sensor set fixed by D40, amended by D44 (UWB direction added) -->
 *Inertial measurement unit.* The follower knows its own attitude $R_j$ and thrust vector $\mu_j$ from its
 inertial measurement unit (IMU) and its own commands. The base model already relies on these quantities: $R_j$
 defines the virtual camera frame and $\mu_j$ enters (6). **[TODO: Phase 2 — state exactly which IMU outputs the
@@ -160,26 +160,54 @@ at sampling times $t_\ell$, independent of $\sigma_j$, with bounded noise $\nu_{
 <!-- [Eng, placeholder] UWB antenna placed at the marker centre; real offset and noise model to be fixed in Phase 2
 (C1 of the review gives realistic UWB accuracy figures). -->
 **[TODO: antenna placement, noise model and sampling rate (Phase 2).]** The radio exchanges ranging packets with
-the leader, but no state information of either vehicle; whether this counts as communication is discussed in
-Section II. **[TODO: argument and citations for UWB ranging without data exchange (review check C3).]**
+the leader, but no state information of either vehicle; the leader's responder plays the same role as its
+spherical marker (Section II-D).
 
 > **Remark 2.** <!-- [Derived] from s ~ vq/x* (footnote 1). Ties to review check C4. --> With the approximation
 > $s_{ij}\approx{}^vq_{ij}/x^*_{ij}$, (8) reads $d_{ij}\approx x^*_{ij}\|e_{ij}+s^*_{ij}\|+\nu_{ij}$. The range
 > thus measures the norm of the feature vector, that is, the distance along the line of sight to the leader, but
-> a single range carries no information about the direction of the line of sight. Which components of the
-> estimation error the range can bound during a hidden interval is analysed in Section VI.
+> a single range carries no information about the direction of the line of sight: a sideways displacement
+> $\delta_\perp$ of the leader changes the range only by about $\|\delta_\perp\|^2/(2\|{}^vq_{ij}\|)$. This is
+> why the follower also measures the direction.
+
+*UWB direction.* <!-- [Ours] provisional; D44 (sensor set amends D40), D45 (bias calibration) --> The follower
+carries a UWB antenna array (or several UWB antennas) fixed to its body, which measures the direction of arrival
+of the leader's signal. Let $\ell_{ij}={}^vq_{ij}/\|{}^vq_{ij}\|$ be the true line of sight. The measured unit
+vector, expressed in the virtual camera frame, is
+
+$$
+b_{ij}(t_\ell) = R_j\,\exp\!\big(\mathrm{sk}(\phi^b_{ij}+\phi^n_{ij}(t_\ell))\big)\,R_j^T\,\ell_{ij}(t_\ell),
+\qquad \|\phi^n_{ij}\|\le\bar\phi^n_{ij},
+\tag{9}
+$$
+
+where $\phi^b_{ij}\in\mathbb R^3$ is an unknown bias, expressed in the follower's body frame (antenna
+calibration, multipath), and $\phi^n_{ij}$ is bounded noise; only the components of $\phi$ orthogonal to
+$\ell_{ij}$ affect $b_{ij}$. Like the range, (9) is available whether or not the leader is visible.
+**[TODO: Phase 2 — whether the bias is modelled as constant, slowly varying or direction-dependent; the
+array's usable cone (best within about ±45° in reported hardware); sampling rate.]**
+
+> **Remark 3.** <!-- [Derived] small-angle geometry; quick study (Eng), not a paper result --> With a direction
+> error of angle $\theta$, the position $d_{ij}b_{ij}$ built from (8) and (9) is off sideways by about
+> $\|{}^vq_{ij}\|\tan\theta$, for example 1 m at a distance of 4 m and $\theta=15^\circ$. This error does not grow
+> with the length of a hidden interval, unlike the error of a prediction, which grows with the leader's unknown
+> acceleration; but at the start of a hidden interval the prediction is usually the more accurate of the two.
+> While the leader is visible, the camera gives $\ell_{ij}$ (up to its own small noise), so the bias
+> $\phi^b_{ij}$ can be estimated by comparing (9) with the camera's line of sight.
 
 ## H. Problem Statement
 
-<!-- [Ours] provisional wording; to be made precise when the Phase 2 theorem is fixed -->
+<!-- [Ours] provisional wording (D44, D45); to be made precise when the Phase 2 theorem is fixed -->
 > **Problem 1.** For the leader–follower pair (1)–(5) under Assumption 1, with camera measurements (7) available
-> only when $\sigma_j(t)=1$, and with the follower's own IMU and the UWB range (8) available at all times, design
-> an estimator of $(e_{ij},v_{ij})$ and a controller $\mu_j\in\Omega_{\mu j}$ such that, without any exchange of
-> data between the vehicles,
+> only when $\sigma_j(t)=1$, and with the follower's own IMU, the UWB range (8) and the UWB direction (9)
+> available at all times, design an estimator of $(e_{ij},v_{ij})$ and of the direction bias $\phi^b_{ij}$, and a
+> controller $\mu_j\in\Omega_{\mu j}$, such that, without any exchange of data between the vehicles,
 >
 > 1. the estimation and formation errors remain bounded across visible and hidden intervals and are ultimately
->    bounded, provided $T^s_k$ and $T^u_k$ satisfy explicit dwell-time conditions; and
-> 2. the admissible hidden-interval lengths $T^u_k$ are longer than when the estimate is frozen during hidden
->    intervals or when only camera-based prediction is used.
+>    bounded, under a condition on the lengths $T^s_k$ of the visible intervals only, with no upper limit on
+>    the lengths $T^u_k$ of the hidden intervals; and
+> 2. the ultimate bound is given explicitly in terms of the leader's acceleration bound, the direction noise
+>    $\bar\phi^n_{ij}$, the residual bias after calibration and the range noise $\bar\nu_{ij}$.
 
-**[TODO: replace item 2 by the precise comparison once the theorem is proved; keep it only if it holds.]**
+**[TODO: keep "no upper limit on $T^u_k$" only if the theorem proves it; otherwise state the dwell-time
+conditions that are proved.]**

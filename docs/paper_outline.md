@@ -14,13 +14,13 @@ Format (D42, user decision): Markdown in `paper/`, one file per section, front m
 | # | Section | What it must say | Source | Can write now? |
 |---|---|---|---|---|
 | I | Introduction | Vision-based formation without communication; leader loss is common; base paper assumes continuous visibility; gap; contributions (3–4 bullets, only those we can prove or show) | `docs/gap_statement.md` | **Yes, first draft** (contributions stay placeholders until proved) |
-| II | Related work | Four lines: intermittent-measurement estimation (B1c, B2, B7); closed-loop tracking with intermittent visibility (B4); vision-based formation with dropouts (A7, B6, base paper); vision–IMU–UWB fusion and communication (C1, C3 papers) | Reading notes, §6 of the review file | **Yes**, for papers already read; others added as read |
-| III | Problem formulation | Quadrotor model eq. (1), virtual camera and image moments eqs. (2)–(5) [Paper]; visibility signal (switching visible/hidden) [Ours]; IMU and UWB measurement models [Ours]; assumptions (leader acceleration bound, dwell times); control objective | Base paper, `docs/equation_map.md`, Phase 1 code | **Yes** for the base-paper part; sensor models after Phase 2 design |
-| IV | Estimator | Base observer while visible [Paper]; predictor + UWB correction while hidden [Ours]; switching and reset rules | Phase 2 | No (Phase 2) |
+| II | Related work | Four lines: intermittent-measurement estimation (B1c, B2, B7); closed-loop tracking with intermittent visibility (B4); vision-based formation with dropouts (A7, B6, base paper); closed-loop control of one quadrotor with intermittent measurements (B9, B11–B13); vision–UWB fusion and communication (C1, C2, C8, C9); UWB direction finding (C3a, C7), range-only limits (C4) | Reading notes, §6 of the review file | **Yes**, for papers already read; others added as read |
+| III | Problem formulation | Quadrotor model eq. (1), virtual camera and image moments eqs. (2)–(5) [Paper]; visibility signal (switching visible/hidden) [Ours]; IMU, UWB range and UWB direction (with bias) measurement models [Ours, D44]; assumptions (leader acceleration bound, dwell times); control objective | Base paper, `docs/equation_map.md`, Phase 1 code | **Yes** for the base-paper part; sensor models after Phase 2 design |
+| IV | Estimator | Base observer while visible [Paper]; predictor + UWB range and direction while hidden, prediction early / direction later [Ours, D45]; camera-based calibration of the direction bias while visible [Ours, D45]; switching and reset rules | Phase 2 | No (Phase 2) |
 | V | Controller | Base paper's input-constrained off-policy RL controller, now fed by the switched estimate [Paper + Ours]; cascade (D34) | Phase 1 + Phase 2 | Partly (summary of the base controller) |
-| VI | Stability analysis | Theorem: dwell-time conditions → bounded formation error; lemmas for visible and hidden modes; resolves C1 and C4 | Phase 2 theory | No (Phase 2) |
-| VII | Simulation | Setup (base paper's case study + occlusion model), baselines (base paper, frozen estimate, camera-only KF), gap-length sweeps, 30+ seeds, statistics | Phase 3 | No |
-| VIII | Conclusion | Summary, limits (range-only directions, simulation only), future work (Gazebo/PX4, hardware, multiple leaders) | End | No |
+| VI | Stability analysis | Theorem: minimum visible time only → formation error bounded for any hidden length, bound ≈ min(prediction drift, distance × direction error); remark why probing does not help; lemmas for visible and hidden modes; resolves C1 and C4 | Phase 2 theory | No (Phase 2) |
+| VII | Simulation | Setup (base paper's case study + occlusion model), baselines (base paper, frozen estimate, camera-only KF, prediction + range, ours without bias calibration), direction noise/bias sweeps, gap-length sweeps, 30+ seeds, statistics | Phase 3 | No |
+| VIII | Conclusion | Summary, limits (UWB direction accuracy and non-line-of-sight, simulation only), future work (Gazebo/PX4, hardware, multiple leaders) | End | No |
 
 ## Writing order
 
@@ -34,7 +34,7 @@ Format (D42, user decision): Markdown in `paper/`, one file per section, front m
 
 | Section | Status | File |
 |---|---|---|
-| I | Draft 1 (2026-11-24); contributions are placeholders; two [CITE] markers for background | `paper/01_introduction.md` |
-| II | Draft 1 (2026-11-24); read papers only; [PENDING READ] for B3, B7, C2, D1, D2, thread A candidates; C3 open | `paper/02_related_work.md` |
-| III | Draft 1 (2026-11-24); III-A to III-E from the base paper; III-F to III-H (visibility, sensors, problem) provisional | `paper/03_problem_formulation.md` |
+| I | Draft 2 (2026-11-25, D44–D46); contributions are placeholders; two [CITE] markers for background | `paper/01_introduction.md` |
+| II | Draft 2 (2026-11-25); read papers only; [PENDING READ] for B3, B7, C10–C12, D1, D2, thread A candidates; C3 argument written, wording for the user to confirm | `paper/02_related_work.md` |
+| III | Draft 2 (2026-11-25); III-A to III-E from the base paper; III-F to III-H (visibility, range (8), direction (9), Remark 3, Problem 1) provisional | `paper/03_problem_formulation.md` |
 | IV–VIII | Stubs listed in `paper/00_front_matter.md` | — |

@@ -1,6 +1,6 @@
 # I. Introduction
 
-<!-- Draft 1, 2026-11-24. Source: docs/gap_statement.md. Contributions are placeholders until proved (Phase 2)
+<!-- Draft 2, 2026-11-25 (D44-D46: range + direction; probing dropped). Source: docs/gap_statement.md v3. Contributions are placeholders until proved (Phase 2)
 and simulated (Phase 3). -->
 
 Teams of quadrotors that fly in formation can cover larger areas and carry out tasks that a single vehicle
@@ -24,30 +24,42 @@ estimation error when the visible periods are long enough and the hidden periods
 [Parikh2014, Parikh2018], and a related analysis bounds the tracking error of a single pursuer that flies a
 recovery maneuver when it loses its target [Li2026]. In vision-based formations, losses of the leader have been
 bridged with a Kalman filter, without a guarantee on how long the leader may remain hidden [Angadi2026].
-Ultra-wideband (UWB) ranging can measure the distance to a vehicle that the camera does not see, but existing
-vision–inertial–UWB estimators exchange data between the vehicles [Xu2020]. To our knowledge, no existing method
-keeps a communication-free, vision-based quadrotor formation provably stable when the leader is repeatedly hidden.
+Closed-loop control of a single quadrotor whose target measurements are intermittent has also been analysed with
+switched systems [Chen2019, Liang2023a, Liang2023b, Cui2024]; there the estimate is propagated by prediction
+alone, so the admissible hidden time is limited by how fast the prediction error grows.
+Ultra-wideband (UWB) radios can measure the distance to a vehicle that the camera does not see, but existing
+vision–UWB estimators and formation schemes exchange data between the vehicles [Xu2020, Zhang2022, Guler2023].
+A distance alone, moreover, says almost nothing about the direction to the leader: while the follower flies
+parallel to its leader, a sideways displacement of the leader changes the distance only to second order
+[vanderHelm2019]. UWB antenna arrays can also measure the direction of arrival without exchanging state data
+[Guler2018, Mathew2024], but they have not been combined with a camera in a formation, and their direction
+estimates are coarse and biased. To our knowledge, no existing method keeps a communication-free, vision-based
+quadrotor formation provably stable when the leader is hidden for arbitrarily long periods.
 
 This paper extends the formation scheme of [Yi2026] to intermittent visibility of the leader. While the leader is
-visible, the follower uses the observer of [Yi2026]; while it is hidden, the follower predicts the relative
+visible, the follower uses the observer of [Yi2026] and, at the same time, uses the camera's line of sight to
+estimate the bias of its UWB direction measurement. While the leader is hidden, the follower predicts the relative
 motion from a model of the leader's motion and its own inertial measurements, and corrects the prediction with
-the UWB range to the leader. Because a range carries no information about direction, the follower, when its
-uncertainty about the leader's sideways position grows too large, adds a small probing motion to its formation
-command, within its thrust limit, so that the changes in range reveal that position. No state information is
-exchanged between the vehicles. The contributions are:
+the UWB range and the bias-corrected UWB direction. The prediction is accurate at the start of a hidden interval
+and degrades with time, whereas the direction measurement has an error that does not grow with time; the
+estimator weights the two accordingly. No state information is exchanged between the vehicles. The contributions
+are:
 
-<!-- D43: A + C. Each item stays a placeholder until proved (Phase 2) or shown (Phase 3); drop C items if H4 fails. -->
-1. **[TODO: Estimator: switched observer–predictor with UWB range correction for intermittent visual
-   measurements (Section IV).]** (A)
-2. **[TODO: Probing law: sideways excitation triggered by the sideways uncertainty, sharing the input bound with
-   formation keeping (Section V).]** (C)
-3. **[TODO: Theorem: explicit dwell-time conditions on the visible and hidden intervals under which the
-   closed-loop formation error with the input-constrained controller is ultimately bounded; longer admissible
-   hidden intervals with probing, at a bounded formation cost (Section VI). Keep only what is proved.]** (A + C)
-4. **[TODO: Analysis of what the UWB range bounds during hidden intervals, with and without probing (check C4).]**
-5. **[TODO: Simulation with a manoeuvring leader: gap-length sweeps against the method of [Yi2026], a frozen
-   estimate, a camera-only Kalman predictor and A without probing, over many random seeds (Section VII). Numbers
-   only from our results.]**
+<!-- D44 + D45 (confirmed 2026-11-25). Each item stays a placeholder until proved (Phase 2) or shown (Phase 3). -->
+1. **[TODO: Estimator: switched observer–predictor that, while the leader is hidden, fuses the prediction with
+   UWB range and direction, relying on the prediction early in a hidden interval and on the direction later
+   (Section IV).]**
+2. **[TODO: Online calibration of the UWB direction bias from the camera while the leader is visible
+   (Section IV).]**
+3. **[TODO: Theorem: with the input-constrained controller, the estimation and formation errors are ultimately
+   bounded for hidden intervals of any length, with a bound of the order of min(prediction drift, distance ×
+   direction error), under a minimum length of the visible intervals only (Section VI). Keep only what is
+   proved.]**
+4. **[TODO: Analysis of what the UWB range alone can and cannot bound during hidden intervals, and why
+   manoeuvring to make the range informative does not help under the thrust limit (Section VI, remark).]**
+5. **[TODO: Simulation with a manoeuvring leader: sweeps of gap length, direction noise and bias against the
+   method of [Yi2026], a frozen estimate, a camera-only predictor, prediction with range only and our estimator
+   without bias calibration, over many random seeds (Section VII). Numbers only from our results.]**
 
 The rest of the paper is organized as follows. Section II reviews related work. Section III states the model and
 the problem. Section IV presents the estimator and Section V the controller. Section VI analyzes stability,

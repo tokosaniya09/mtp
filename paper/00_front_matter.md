@@ -22,15 +22,15 @@ Occlusion-Resilient Multi-Modal Perception for Vision-Based Quadrotor Formation 
 [TODO: write last, after the results.]
 
 **Index Terms:** formation control, quadrotors, visual servoing, intermittent measurements, sensor fusion,
-ultra-wideband (UWB).
+ultra-wideband (UWB), angle of arrival.
 
 ## Sections
 
 | # | Section | File | Status |
 |---|---|---|---|
-| I | Introduction | [01_introduction.md](01_introduction.md) | Draft 1 |
-| II | Related Work | [02_related_work.md](02_related_work.md) | Draft 1 |
-| III | Problem Formulation | [03_problem_formulation.md](03_problem_formulation.md) | Draft 1 |
+| I | Introduction | [01_introduction.md](01_introduction.md) | Draft 2 (D44–D46) |
+| II | Related Work | [02_related_work.md](02_related_work.md) | Draft 2 (D44–D46) |
+| III | Problem Formulation | [03_problem_formulation.md](03_problem_formulation.md) | Draft 2 (D44, D45) |
 | IV | Estimator Design | — | [TODO: Phase 2] |
 | V | Controller | — | [TODO: Phase 1 + 2] |
 | VI | Stability Analysis | — | [TODO: Phase 2, checks C1, C4] |
