@@ -1,0 +1,80 @@
+== Example for note 2 §2 (Lemma 1) ==
+  no calibration: z = [3.857 1.703 0.804], |z - r| = 0.744 m, angle left = 9.98 deg, bound |r| theta + nu_bar = 0.839 m
+  bias estimate 9.5 deg: z = [4.085 1.043 0.804], |z - r| = 0.218 m, angle left = 2.85 deg, bound |r| theta + nu_bar = 0.311 m
+
+== Example for note 2 §3 (one sideways axis, leader pushes 1 m/s^2 the whole time, measurement off by +1.15 m (15 deg at 4 m) all the time) ==
+  omega = 2.0/s, B_r = 1.71 m, tau_c = 1.85 s
+  tau (s) | prediction only (m) | two-stage, error +1.15 (m) | two-stage, error -1.15 (m)
+   0.50   |     0.12            |     0.12                   |     0.12
+   1.00   |     0.50            |     0.50                   |     0.50
+   1.50   |     1.12            |     1.12                   |     1.12
+   1.85   |     1.71            |     1.71                   |     1.71
+   2.50   |     3.12            |     0.96                   |     1.53
+   3.00   |     4.50            |     1.14                   |     1.46
+   4.00   |     8.00            |     0.99                   |     1.41
+   6.00   |    18.00            |     0.90                   |     1.40
+  10.00   |    50.00            |     0.90                   |     1.40
+
+== Example for note 2 §4 (bias calibration, 3 s visible at 20 Hz = 60 samples) ==
+  true bias 10.00 deg about body z; part that moves the reading (perp. to line of sight): 9.72 deg
+  noise  5.0 deg: estimate 10.39 deg, left after correction 0.70 deg (sigma/sqrt(60) = 0.65 deg)
+  noise 15.0 deg: estimate 7.78 deg, left after correction 2.53 deg (sigma/sqrt(60) = 1.94 deg)
+
+== Constants (note 3 §2), per axis, norm of (e_tilde, v_tilde), e_tilde = r_tilde / x* ==
+
+ follower 2: visible-mode rate lambda = 1.233 /s (time constant 0.81 s), k_v = 1
+  zeta=0.5 theta= 5.0 omega=1.0: tau_c=2.10 s, c_L=1.66, p1=1.30, Ts_min=0.62 s | with Ts=1.24 s: X_inf=1.80, worst error norm 6.42 (position 25.68 m if all in e_tilde; velocity 6.42 m/s if all in v_tilde); visible ball zeta/lambda=0.41
+  zeta=0.5 theta= 5.0 omega=2.0: tau_c=1.70 s, c_L=3.03, p1=1.23, Ts_min=1.07 s | with Ts=2.14 s: X_inf=0.90, worst error norm 6.89 (position 27.56 m if all in e_tilde; velocity 6.89 m/s if all in v_tilde); visible ball zeta/lambda=0.41
+  zeta=0.5 theta=15.0 omega=1.0: tau_c=2.86 s, c_L=1.66, p1=1.42, Ts_min=0.69 s | with Ts=1.38 s: X_inf=1.93, worst error norm 8.39 (position 33.57 m if all in e_tilde; velocity 8.39 m/s if all in v_tilde); visible ball zeta/lambda=0.41
+  zeta=0.5 theta=15.0 omega=2.0: tau_c=2.58 s, c_L=3.03, p1=1.37, Ts_min=1.16 s | with Ts=2.31 s: X_inf=1.00, worst error norm 10.28 (position 41.11 m if all in e_tilde; velocity 10.28 m/s if all in v_tilde); visible ball zeta/lambda=0.41
+  zeta=1.0 theta= 5.0 omega=1.0: tau_c=1.79 s, c_L=1.66, p1=1.25, Ts_min=0.59 s | with Ts=1.18 s: X_inf=3.47, worst error norm 11.36 (position 45.43 m if all in e_tilde; velocity 11.36 m/s if all in v_tilde); visible ball zeta/lambda=0.81
+  zeta=1.0 theta= 5.0 omega=2.0: tau_c=1.30 s, c_L=3.03, p1=1.18, Ts_min=1.03 s | with Ts=2.06 s: X_inf=1.68, worst error norm 11.08 (position 44.33 m if all in e_tilde; velocity 11.08 m/s if all in v_tilde); visible ball zeta/lambda=0.81
+  zeta=1.0 theta=15.0 omega=1.0: tau_c=2.25 s, c_L=1.66, p1=1.32, Ts_min=0.63 s | with Ts=1.27 s: X_inf=3.66, worst error norm 13.63 (position 54.51 m if all in e_tilde; velocity 13.63 m/s if all in v_tilde); visible ball zeta/lambda=0.81
+  zeta=1.0 theta=15.0 omega=2.0: tau_c=1.89 s, c_L=3.03, p1=1.26, Ts_min=1.09 s | with Ts=2.18 s: X_inf=1.84, worst error norm 15.15 (position 60.62 m if all in e_tilde; velocity 15.15 m/s if all in v_tilde); visible ball zeta/lambda=0.81
+
+ follower 3: visible-mode rate lambda = 4.993 /s (time constant 0.20 s), k_v = 1
+  zeta=0.5 theta= 5.0 omega=1.0: tau_c=2.10 s, c_L=1.66, p1=1.30, Ts_min=0.15 s | with Ts=0.50 s: X_inf=0.38, worst error norm 3.37 (position 13.47 m if all in e_tilde; velocity 3.37 m/s if all in v_tilde); visible ball zeta/lambda=0.10
+  zeta=0.5 theta= 5.0 omega=2.0: tau_c=1.70 s, c_L=3.03, p1=1.23, Ts_min=0.26 s | with Ts=0.53 s: X_inf=0.48, worst error norm 5.33 (position 21.32 m if all in e_tilde; velocity 5.33 m/s if all in v_tilde); visible ball zeta/lambda=0.10
+  zeta=0.5 theta=15.0 omega=1.0: tau_c=2.86 s, c_L=1.66, p1=1.42, Ts_min=0.17 s | with Ts=0.50 s: X_inf=0.52, worst error norm 5.09 (position 20.35 m if all in e_tilde; velocity 5.09 m/s if all in v_tilde); visible ball zeta/lambda=0.10
+  zeta=0.5 theta=15.0 omega=2.0: tau_c=2.58 s, c_L=3.03, p1=1.37, Ts_min=0.29 s | with Ts=0.57 s: X_inf=0.60, worst error norm 8.60 (position 34.42 m if all in e_tilde; velocity 8.60 m/s if all in v_tilde); visible ball zeta/lambda=0.10
+  zeta=1.0 theta= 5.0 omega=1.0: tau_c=1.79 s, c_L=1.66, p1=1.25, Ts_min=0.15 s | with Ts=0.50 s: X_inf=0.66, worst error norm 5.54 (position 22.17 m if all in e_tilde; velocity 5.54 m/s if all in v_tilde); visible ball zeta/lambda=0.20
+  zeta=1.0 theta= 5.0 omega=2.0: tau_c=1.30 s, c_L=3.03, p1=1.18, Ts_min=0.25 s | with Ts=0.51 s: X_inf=0.83, worst error norm 8.06 (position 32.23 m if all in e_tilde; velocity 8.06 m/s if all in v_tilde); visible ball zeta/lambda=0.20
+  zeta=1.0 theta=15.0 omega=1.0: tau_c=2.25 s, c_L=1.66, p1=1.32, Ts_min=0.16 s | with Ts=0.50 s: X_inf=0.81, worst error norm 7.39 (position 29.56 m if all in e_tilde; velocity 7.39 m/s if all in v_tilde); visible ball zeta/lambda=0.20
+  zeta=1.0 theta=15.0 omega=2.0: tau_c=1.89 s, c_L=3.03, p1=1.26, Ts_min=0.27 s | with Ts=0.54 s: X_inf=1.01, worst error norm 11.99 (position 47.95 m if all in e_tilde; velocity 11.99 m/s if all in v_tilde); visible ball zeta/lambda=0.20
+
+== Check C13 (note 3 §3): smallest level set {V <= c*} of the learned critic that the closed loop cannot leave, per axis ==
+   disturbances: |e_tilde| <= E (feature units; position error = 4 E m), |v_tilde| <= V (m/s), |leader acc| <= zeta
+  follower 2, zeta=0.1, no estimate error: bounded (regional); ultimate formation error per axis <= 0.48 m, rel. velocity <= 0.20 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.1, visible, v error 0.8: bounded (regional); ultimate formation error per axis <= 5.00 m, rel. velocity <= 2.28 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.1, hidden 5 deg, omega 2 (0.82 m, 1.03 m/s): bounded (regional); ultimate formation error per axis <= 7.20 m, rel. velocity <= 3.28 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.1, hidden 15 deg, omega 1 (2.46 m, 1.58 m/s): NOT certified; ultimate formation error per axis <= 11.92 m, rel. velocity <= 5.32 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.1, hidden 15 deg, omega 2 (1.71 m, 2.06 m/s): NOT certified; ultimate formation error per axis <= 10.92 m, rel. velocity <= 4.92 m/s; region of attraction reaches ~9.2 m (at zero velocity)
+  follower 2, zeta=0.5, no estimate error: bounded (regional); ultimate formation error per axis <= 2.60 m, rel. velocity <= 1.20 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.5, visible, v error 0.8: bounded (regional); ultimate formation error per axis <= 7.12 m, rel. velocity <= 3.24 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.5, hidden 5 deg, omega 2 (0.82 m, 1.03 m/s): NOT certified; ultimate formation error per axis <= 9.32 m, rel. velocity <= 4.24 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=0.5, hidden 15 deg, omega 1 (2.46 m, 1.58 m/s): NOT certified; ultimate formation error per axis <= 10.92 m, rel. velocity <= 4.92 m/s; region of attraction reaches ~9.2 m (at zero velocity)
+  follower 2, zeta=0.5, hidden 15 deg, omega 2 (1.71 m, 2.06 m/s): NOT certified; ultimate formation error per axis <= 11.84 m, rel. velocity <= 5.32 m/s; region of attraction reaches ~10.0 m (at zero velocity)
+  follower 2, zeta=1.0, no estimate error: bounded (regional); ultimate formation error per axis <= 5.36 m, rel. velocity <= 2.44 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=1.0, visible, v error 0.8: NOT certified; ultimate formation error per axis <= 9.88 m, rel. velocity <= 4.48 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=1.0, hidden 5 deg, omega 2 (0.82 m, 1.03 m/s): NOT certified; ultimate formation error per axis <= 11.92 m, rel. velocity <= 5.32 m/s; region of attraction reaches ~10.1 m (at zero velocity)
+  follower 2, zeta=1.0, hidden 15 deg, omega 1 (2.46 m, 1.58 m/s): NOT certified; ultimate formation error per axis <= 11.84 m, rel. velocity <= 5.32 m/s; region of attraction reaches ~10.0 m (at zero velocity)
+  follower 2, zeta=1.0, hidden 15 deg, omega 2 (1.71 m, 2.06 m/s): NOT certified; ultimate formation error per axis <= 10.92 m, rel. velocity <= 4.92 m/s; region of attraction reaches ~9.2 m (at zero velocity)
+  follower 3, zeta=0.1, no estimate error: bounded (regional); ultimate formation error per axis <= 0.76 m, rel. velocity <= 0.28 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=0.1, visible, v error 0.8: bounded (regional); ultimate formation error per axis <= 6.00 m, rel. velocity <= 2.20 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=0.1, hidden 5 deg, omega 2 (0.82 m, 1.03 m/s): bounded (regional); ultimate formation error per axis <= 8.40 m, rel. velocity <= 3.08 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=0.1, hidden 15 deg, omega 1 (2.46 m, 1.58 m/s): NOT certified; ultimate formation error per axis <= 10.56 m, rel. velocity <= 3.84 m/s; region of attraction reaches ~8.2 m (at zero velocity)
+  follower 3, zeta=0.1, hidden 15 deg, omega 2 (1.71 m, 2.06 m/s): NOT certified; ultimate formation error per axis <= 11.80 m, rel. velocity <= 4.28 m/s; region of attraction reaches ~9.3 m (at zero velocity)
+  follower 3, zeta=0.5, no estimate error: bounded (regional); ultimate formation error per axis <= 4.24 m, rel. velocity <= 1.56 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=0.5, visible, v error 0.8: NOT certified; ultimate formation error per axis <= 9.48 m, rel. velocity <= 3.48 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=0.5, hidden 5 deg, omega 2 (0.82 m, 1.03 m/s): NOT certified; ultimate formation error per axis <= 11.92 m, rel. velocity <= 4.36 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=0.5, hidden 15 deg, omega 1 (2.46 m, 1.58 m/s): NOT certified; ultimate formation error per axis <= 11.76 m, rel. velocity <= 4.28 m/s; region of attraction reaches ~9.3 m (at zero velocity)
+  follower 3, zeta=0.5, hidden 15 deg, omega 2 (1.71 m, 2.06 m/s): NOT certified; ultimate formation error per axis <= 11.48 m, rel. velocity <= 4.20 m/s; region of attraction reaches ~9.1 m (at zero velocity)
+  follower 3, zeta=1.0, no estimate error: NOT certified; ultimate formation error per axis <= 9.16 m, rel. velocity <= 3.36 m/s; region of attraction reaches ~9.5 m (at zero velocity)
+  follower 3, zeta=1.0, visible, v error 0.8: NOT certified; ultimate formation error per axis <= 11.80 m, rel. velocity <= 4.28 m/s; region of attraction reaches ~9.3 m (at zero velocity)
+  follower 3, zeta=1.0, hidden 5 deg, omega 2 (0.82 m, 1.03 m/s): NOT certified; ultimate formation error per axis <= 11.80 m, rel. velocity <= 4.28 m/s; region of attraction reaches ~9.3 m (at zero velocity)
+  follower 3, zeta=1.0, hidden 15 deg, omega 1 (2.46 m, 1.58 m/s): NOT certified; ultimate formation error per axis <= 10.16 m, rel. velocity <= 3.72 m/s; region of attraction reaches ~7.9 m (at zero velocity)
+  follower 3, zeta=1.0, hidden 15 deg, omega 2 (1.71 m, 2.06 m/s): NOT certified; ultimate formation error per axis <= 11.76 m, rel. velocity <= 4.28 m/s; region of attraction reaches ~9.3 m (at zero velocity)
+
+  steady formation error from a constant leader acceleration a with exact estimates (linearised controller): m a / (beta * w_e), per m/s^2 of a:
+  follower 2: 4.65 m per m/s^2 (w_e = 0.2235, beta/m = 3.85 m/s^2)
+  follower 3: 7.16 m per m/s^2 (w_e = 0.2235, beta/m = 2.50 m/s^2)
