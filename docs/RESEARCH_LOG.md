@@ -351,7 +351,11 @@ Phase 0.1 equation map (`docs/equation_map.md`), 2026-11-10: eqs. (1)–(42) map
       - [x] 2 UWB range + biased direction, eqs. (8)-(9), (N2.1), Lemma 1 (`uwb.py`), 7 tests.
       - [x] 3 Two-stage hidden estimator (N2.2)-(N2.6) (`hidden_estimator.py`), 4 tests incl. note 2 worked example 2.
       - [x] 4 Bias calibrator, recursive least squares form of (N2.8) (`bias_calibration.py`), 5 tests.
-      - [ ] 5 Switched estimator with handovers (note 2 §5.1), plugged into the cascade state slots 18-24.
+      - [x] 5 Switched estimator with handovers (note 2 §5.1) (`switched_estimator.py`), 9 tests. Open-loop
+            validation (eq. (5), leader ζ = 0.2, 20 s gap, noise-free UWB with 5° bias, ω = 1): ours max 0.25 m,
+            late-gap mean 0.056 m; without calibration 0.39 m (= |r| tan 5°, Lemma 1); prediction only 2.7 m;
+            frozen 0.91 m (open loop flatters 'frozen': the follower moves with the leader's mean velocity; in
+            closed loop the quick study showed it is the worst).
       - [ ] 6 Visibility schedule (paper draft eq. (7)).
       - [ ] 7 Closed loop + run script; validation against the quick study; then the (b) retrain (D50).
       Note for 7: UWB samples are held between samples, so the stage-2 innovation lags by about v_rel / (2 f_UWB)
