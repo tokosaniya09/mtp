@@ -40,7 +40,7 @@ from train_outer_loop import build_problem                    # noqa: E402
 from vsfc.config import load_case_study                       # noqa: E402
 from vsfc.controllers.cascade import CascadeController        # noqa: E402
 from vsfc.controllers.thrust_mapping import ReferenceGenerator  # noqa: E402
-from vsfc.hidden_estimator import TwoStageHiddenEstimator, switch_time  # noqa: E402
+from vsfc.hidden_estimator import TwoStageHiddenEstimator, switch_time, switch_time_typical  # noqa: E402
 from vsfc.observer import AdaptiveVelocityObserver            # noqa: E402
 from vsfc.rl.offpolicy_irl import policy                      # noqa: E402
 from vsfc.sim.cascade import CascadeSystem                    # noqa: E402
@@ -67,8 +67,13 @@ def build(args, method, case, fol, scen=None):
     wi = np.load(ROOT / "results" / "phase1_6" / "weights_att_A.npz")
     ctrl = CascadeController(lambda d: policy(lo_po, wo["W_a"], d), lambda xe: policy(pi_, wi["W_a"], xe),
                              ReferenceGenerator.from_case_study(case, fol, dt=args.h))
-    w_bar = np.linalg.norm(fol.delta) * np.deg2rad(args.design_angle_deg) + args.range_sigma
-    tau_c = switch_time(args.omega, args.zeta, w_bar) if getattr(args, "tau_c", None) is None else args.tau_c
+    tau_c = getattr(args, "tau_c", None)
+    if tau_c is None and getattr(args, "tau_rule", "typical") == "worst":           # (N2.6), worst case
+        w_bar = np.linalg.norm(fol.delta) * np.deg2rad(args.design_angle_deg) + args.range_sigma
+        tau_c = switch_time(args.omega, args.zeta, w_bar)
+    elif tau_c is None:                                                            # (N2.8), D55: typical noise
+        sigma_w = max(np.linalg.norm(fol.delta) * np.deg2rad(args.dir_sigma_deg) / np.sqrt(2.0), args.range_sigma)
+        tau_c = switch_time_typical(args.omega, args.zeta, sigma_w, 1.0 / args.uwb_hz)
     hid = TwoStageHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=args.omega, tau_c=tau_c)
     mode, calib = METHODS[method]
     est = SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
@@ -193,10 +198,12 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--range-sigma", type=float, default=0.10)
     ap.add_argument("--dir-sigma-deg", type=float, default=5.0)
     ap.add_argument("--bias-deg", type=float, default=5.0)
-    ap.add_argument("--design-angle-deg", type=float, default=5.0, help="direction accuracy assumed for tau_c")
+    ap.add_argument("--design-angle-deg", type=float, default=5.0, help="direction accuracy assumed by the worst-case tau_c rule")
     ap.add_argument("--uwb-hz", type=float, default=20.0)
     ap.add_argument("--omega", type=float, default=1.0)
-    ap.add_argument("--tau-c", type=float, default=None, help="override the switch time (s); default (N2.6)")
+    ap.add_argument("--tau-rule", choices=("typical", "worst"), default="typical",
+                    help="switch-time rule: typical = (N2.8) (D55), worst = (N2.6)")
+    ap.add_argument("--tau-c", type=float, default=None, help="override the switch time (s); default from --tau-rule")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
     return ap

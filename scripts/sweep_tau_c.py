@@ -36,13 +36,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 SCENARIO_ARGS = {"A2": ["--scenario", "A", "--t-hidden", "2"], "A5": ["--scenario", "A", "--t-hidden", "5"],
                  "B1T": ["--scenario", "B1T"], "B2T": ["--scenario", "B2T"]}
-DEFAULT_TAUS = "0,0.5,1,1.5,2,rule,4,inf"
+DEFAULT_TAUS = "0,0.5,typ,1,1.5,2,rule,4,inf"
 METRICS = ["est_pos_max_hidden", "est_pos_mean_hidden", "est_vel_max_hidden", "extra_form_max", "extra_form_rms",
            "hidden_total", "n_gaps"]
 
 
+TAU_RULES = {"rule": "worst", "typ": "typical"}                   # (N2.6) and (N2.8) (D55), via run_phase2.build
+
+
 def _tau_value(tok: str):
-    return None if tok == "rule" else float(tok)                  # None -> (N2.6) inside run_phase2.build
+    return None if tok in TAU_RULES else float(tok)
 
 
 def run_job(job):
@@ -67,6 +70,7 @@ def run_job(job):
     rows = []
     for tok in taus:
         args.tau_c = _tau_value(tok)
+        args.tau_rule = TAU_RULES.get(tok, "typical")
         ctrl, est, uwb, vis, tau_c = rp.build(args, "ours", case, fol, scen)
         tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
         clr = scen.world.clearance(rp.follower_positions(system, tr)) if scen is not None else None
@@ -144,9 +148,10 @@ def aggregate(out_dir: Path) -> None:
                 ax.plot(x, [e[f"{m}_median"] for e in es], color=COL[fl], marker="o", ms=3, lw=1.6,
                         label=f"follower {fl} (median)")
                 ax.plot(x, [e[f"{m}_max"] for e in es], color=COL[fl], lw=0.8, ls="--", label=f"follower {fl} (max)")
-                rule = [e for e in es if e["tau_label"] == "rule"]
-                if rule:
-                    ax.axvline(rule[0]["tau_c"], color=MUTED, lw=0.8, ls=":")
+                for lab_, ls_ in (("rule", ":"), ("typ", "-.")):
+                    rule = [e for e in es if e["tau_label"] == lab_]
+                    if rule:
+                        ax.axvline(rule[0]["tau_c"], color=MUTED, lw=0.8, ls=ls_)
             ax.grid(True, color=GRID, lw=0.6)
             for sp in ("top", "right"):
                 ax.spines[sp].set_visible(False)
@@ -158,7 +163,7 @@ def aggregate(out_dir: Path) -> None:
             if i == 1:
                 ax.set_xlabel("tau_c (s); right edge = inf (prediction only)", color=INK, fontsize=8)
     axes[0, 0].legend(fontsize=7, frameon=False)
-    fig.suptitle("tau_c sweep (dotted line: rule (N2.6))", color=INK, fontsize=10, x=0.01, ha="left")
+    fig.suptitle("tau_c sweep (dotted: worst-case rule (N2.6); dash-dot: typical rule (N2.8))", color=INK, fontsize=10, x=0.01, ha="left")
     fig.tight_layout()
     fig.savefig(out_dir / "tau_c_sweep.png", dpi=150)
     plt.close(fig)
@@ -170,7 +175,7 @@ def main(argv=None):
     ap.add_argument("--scenarios", default="A2,A5,B1T,B2T")
     ap.add_argument("--followers", default="2,3")
     ap.add_argument("--seeds", default="0,1,2,3,4")
-    ap.add_argument("--taus", default=DEFAULT_TAUS, help="comma list; 'rule' = (N2.6), 'inf' = prediction only")
+    ap.add_argument("--taus", default=DEFAULT_TAUS, help="comma list; 'rule' = (N2.6), 'typ' = (N2.8) (D55), 'inf' = prediction only")
     ap.add_argument("--T", type=float, default=50.0)
     ap.add_argument("--workers", type=int, default=7)
     ap.add_argument("--out", default="tau_c")

@@ -1,4 +1,4 @@
-"""Two-stage estimator while the leader is hidden (D45, D48); maths note 2 §3, eqs. (N2.2)-(N2.6).
+"""Two-stage estimator while the leader is hidden (D45, D48); maths note 2 §3, eqs. (N2.2)-(N2.8).
 
 [Ours] Same state layout as the base observer (src/vsfc/observer.py): z = [e_hat (3), v_hat (3), zeta_hat (1)],
 so the estimator can take over the observer's slots when the leader disappears. With r_hat = x* (e_hat + s*)
@@ -39,10 +39,31 @@ def ball_bounds(omega: float, zeta: float, w_bar: float) -> tuple[float, float]:
 
 
 def switch_time(omega: float, zeta: float, w_bar: float) -> float:
-    """(N2.6): tau_c = sqrt(2 B_r / zeta); infinite (never switch) if zeta = 0 (prediction is then exact)."""
+    """(N2.6): tau_c = sqrt(2 B_r / zeta); infinite (never switch) if zeta = 0 (prediction is then exact).
+    Worst-case rule; kept for the theorem's bound and as the comparison in the tau_c sweep (D54)."""
     if zeta <= 0.0:
         return float("inf")
     return float(np.sqrt(2.0 * ball_bounds(omega, zeta, w_bar)[0] / zeta))
+
+
+NOISE_BANDWIDTH = 1.25   # integral of h(t)^2 / omega for h = impulse response of (2 w s + w^2)/(s + w)^2 (note 2 §3.4)
+
+
+def noise_floor_rms(omega: float, sigma_w: float, T_s: float) -> float:
+    """(N2.7): per-axis RMS stage-2 position error from white UWB noise of per-axis std sigma_w (m), sampled every
+    T_s (s) and held: sigma_w sqrt(1.25 omega T_s) (valid for omega T_s << 1)."""
+    return float(sigma_w * np.sqrt(NOISE_BANDWIDTH * omega * T_s))
+
+
+def switch_time_typical(omega: float, zeta: float, sigma_w: float, T_s: float) -> float:
+    """(N2.8), D55 [Ours]: tau_c = sqrt(2 N / zeta), N = noise_floor_rms (N2.7).
+
+    The acceleration term zeta/omega^2 of (N2.5) is left out because, from the same start, stage 2's response to the
+    leader's acceleration never exceeds prediction's (kernel t e^(-omega t) <= t, note 2 §3.4); the only cost of
+    switching is the noise. Infinite if zeta = 0."""
+    if zeta <= 0.0:
+        return float("inf")
+    return float(np.sqrt(2.0 * noise_floor_rms(omega, sigma_w, T_s) / zeta))
 
 
 @dataclass(frozen=True)

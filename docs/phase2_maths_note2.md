@@ -228,6 +228,49 @@ covariance grows); the quick study used that. For the theorem the two-stage vers
 the code should implement what the theorem covers. Proposal: implement the two-stage version; keep the Kalman
 filter as an ablation.
 
+### 3.4 Typical-noise switch time (D55) [Ours]
+
+The τ_c sweep (D54) showed that (N2.6) switches too late: τ_c = 0.5–1 s beat 2.82 s in every scenario. Two
+reasons, both visible in (N2.6):
+
+1. **The acceleration term should not be in the comparison.** From the same starting error, stage 2's response to
+   the leader's acceleration is never larger than prediction's. Per axis, the acceleration-to-error kernels are
+   $t\,e^{-\omega t}$ (stage 2, $1/(s+\omega)^2$) and $t$ (prediction, $1/s^2$). Since $0\le t\,e^{-\omega t}\le t$,
+   for any $|a_i|\le\zeta$
+   $$\Big|\int_0^\tau (\tau-s)e^{-\omega(\tau-s)}a_i(s)\,ds\Big|\le\zeta\int_0^\tau (\tau-s)\,ds=\tfrac12\zeta\tau^2 .$$
+   So switching never costs anything on the acceleration side. **The only cost of switching is the measurement
+   noise** that stage 2 lets in. [Derived; checked numerically in the tests]
+2. **The noise term is a worst case.** $1.27\,\bar w$ assumes a reading error that stays at its largest value with
+   the worst sign forever. After calibration (§4) the bias is removed and what is left is zero-mean noise, which
+   stage 2 averages.
+
+**Noise floor.** UWB noise, per axis, white with standard deviation $\sigma_w$, sampled every $T_s$ and held,
+behaves at frequencies well below $1/T_s$ like white noise of spectral density $\sigma_w^2T_s$. The stationary
+variance of the stage-2 position error is that density times $\int_0^\infty h(t)^2dt$, where
+$h(t)=(2\omega-\omega^2t)e^{-\omega t}$ is the impulse response of $(2\omega s+\omega^2)/(s+\omega)^2$:
+$\int_0^\infty h^2\,dt=2\omega-\omega+\omega/4=1.25\,\omega$. So **[Derived, checked numerically]**
+
+$$
+N=\sigma_w\sqrt{1.25\,\omega T_s}\qquad(\omega T_s\ll1).
+\tag{N2.7}
+$$
+
+**Rule.** Switch when the worst-case prediction drift reaches the typical (1σ) noise floor:
+
+$$
+\tfrac12\zeta\tau_c^2=N\quad\Rightarrow\quad\tau_c=\sqrt{2N/\zeta}.
+\tag{N2.8}
+$$
+
+**Values used.** The UWB direction noise is perpendicular to the line of sight, with per-axis std
+$\sigma_\theta/\sqrt2$ (`UWBSensor`). At range $\|\Delta\|=\sqrt{18}=4.24$ m with $\sigma_\theta=5°$, that gives
+$\sigma_w=\max(\|\Delta\|\sigma_\theta/\sqrt2,\ \bar\nu)=0.262$ m. With $T_s=0.05$ s (20 Hz) and ω = 1/s,
+$N=0.0655$ m (the Monte Carlo value is 0.065 m). With ζ = 0.2 m/s², **τ_c = 0.81 s**, against 2.82 s from (N2.6).
+
+**Scope.** The theorem (§5) holds for any τ_c, and its bounds still use $B_r$ from (N2.5). (N2.8) only chooses
+*when* to switch. Not included: a residual bias left after calibration and NLOS errors (D52). Both would raise
+$N$ and so delay the switch. (N2.6) stays as the conservative alternative.
+
 ## 4. Bias calibration while the leader is visible [Ours]
 
 While the leader is visible, the camera gives the true direction (up to its own small error):
