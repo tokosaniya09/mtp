@@ -68,3 +68,29 @@ def test_starts_at_zero_and_rejects_bad_lambda():
     assert np.all(DirectionBiasCalibrator().estimate == 0.0)
     with pytest.raises(ValueError):
         DirectionBiasCalibrator(lam=0.0)
+
+
+def test_nearly_constant_line_of_sight_does_not_blow_up():
+    """E27 regression: formation hold gives a line of sight that varies by ~1e-4 rad; with 5 deg direction noise
+    the old ridge solve (eps = 1e-6) could return a ~180 deg rotation about ell. The truncated solve keeps the
+    unobservable component at zero and recovers the observable part."""
+    rng = np.random.default_rng(11)
+    R_j = np.eye(3)
+    phi_b = np.deg2rad([0.0, 0.0, 5.0])
+    cal = DirectionBiasCalibrator()
+    for _ in range(300):
+        s = S + rng.normal(0, 1e-4, 3)
+        ell = s / np.linalg.norm(s)
+        phi_n = _perp(rng.normal(0, np.deg2rad(5.0) / np.sqrt(2), 3), ell)
+        cal.update(rotation_exp(phi_b + phi_n) @ ell, s, R_j)
+    est = cal.estimate
+    ell = S / np.linalg.norm(S)
+    assert abs(np.rad2deg(est @ ell)) < 0.5
+    assert np.rad2deg(np.linalg.norm(est - _perp(phi_b, ell))) < 1.0
+    old = np.linalg.solve(cal.A + 1e-6 * np.eye(3), cal.c)                 # the first version, for the record
+    assert np.rad2deg(np.linalg.norm(old)) > 30.0                          # measured: 573 deg (new: 4.9 deg)
+
+
+def test_rejects_bad_rel_tol():
+    with pytest.raises(ValueError):
+        DirectionBiasCalibrator(rel_tol=0.0)

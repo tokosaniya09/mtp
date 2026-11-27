@@ -147,12 +147,13 @@ def nominal_paths(leader: WaypointLeader, offsets=PAPER_OFFSETS, T: float = 50.0
 
 def scenario_b1(seed: int = 0, n_pillars: int = 10, radius: float = 0.25, height: float = 8.0,
                 t_range: tuple[float, float] = (10.0, 45.0), x_offset: tuple[float, float] = (-3.0, -1.0),
-                min_clearance: float = 0.6, offsets=PAPER_OFFSETS) -> ScenarioB:
+                min_clearance: float = 0.6, offsets=PAPER_OFFSETS, _leader=None) -> ScenarioB:
     """B1 pillar field (D52): S-bend route north; pillars drawn (seeded) at leader point p_i(t) + (dx, 0),
     t ~ U(t_range), dx ~ U(x_offset), i.e. between the leader's and the followers' paths (followers 4 m to -x);
-    a draw is rejected if its surface is closer than min_clearance to any nominal path."""
-    leader = WaypointLeader(np.array([[0.0, -2.0], [0.0, 6.0], [3.0, 14.0], [3.0, 22.0], [0.0, 30.0], [0.0, 40.0]]),
-                            ALTITUDE, SPEED, TURN_RADIUS)
+    a draw is rejected if its surface is closer than min_clearance to any nominal path. (_leader: another route,
+    used by B1T.)"""
+    leader = _leader or WaypointLeader(np.array([[0.0, -2.0], [0.0, 6.0], [3.0, 14.0], [3.0, 22.0], [0.0, 30.0],
+                                                 [0.0, 40.0]]), ALTITUDE, SPEED, TURN_RADIUS)
     _, paths = nominal_paths(leader, offsets, T=60.0)
     lanes = np.vstack(paths)[:, :2]
     rng = np.random.default_rng(seed)
@@ -180,4 +181,24 @@ def scenario_b2(length: float = 8.0, y0: float = 8.0, x_range: tuple[float, floa
     return ScenarioB("B2", leader, World((box,)), notes="building")
 
 
-SCENARIOS = {"B1": scenario_b1, "B2": scenario_b2}
+def scenario_b1t(seed: int = 0, n_pillars: int = 10, radius: float = 0.25, height: float = 8.0,
+                 turn_radius: float = 3.0, **kw) -> ScenarioB:
+    """B1T (D53): pillar field with the leader zig-zagging +-36.9 deg from north through the whole pillar section
+    (arcs of radius 3 m: 0.19 m/s^2 <= zeta 0.2), so most gaps fall during a turn. Pillars as in B1."""
+    leader = WaypointLeader(np.array([[0.0, -2.0], [0.0, 6.0], [3.0, 10.0], [0.0, 14.0], [3.0, 18.0], [0.0, 22.0],
+                                      [3.0, 26.0], [0.0, 30.0], [0.0, 40.0]]), ALTITUDE, SPEED, turn_radius)
+    sc = scenario_b1(seed, n_pillars, radius, height, **kw, _leader=leader)
+    return ScenarioB("B1T", leader, sc.world, notes=f"pillar field, zig-zag route, seed {seed}")
+
+
+def scenario_b2t(x_range: tuple[float, float] = (-1.9, -1.0), y_range: tuple[float, float] = (8.0, 19.0),
+                 height: float = 10.0) -> ScenarioB:
+    """B2T (D53): the leader jogs east and back (+-26.6 deg, arcs of radius 4 m) while it is behind a wall between
+    the leader's and the followers' paths, so the whole jog happens during one long gap."""
+    leader = WaypointLeader(np.array([[0.0, -2.0], [0.0, 9.0], [2.0, 13.0], [0.0, 17.0], [0.0, 40.0]]),
+                            ALTITUDE, SPEED, TURN_RADIUS)
+    wall = Box(np.array([x_range[0], y_range[0], 0.0]), np.array([x_range[1], y_range[1], height]))
+    return ScenarioB("B2T", leader, World((wall,)), notes="wall, leader jogs while hidden")
+
+
+SCENARIOS = {"B1": scenario_b1, "B2": scenario_b2, "B1T": scenario_b1t, "B2T": scenario_b2t}

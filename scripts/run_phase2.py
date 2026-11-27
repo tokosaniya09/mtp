@@ -14,7 +14,7 @@ Run (PowerShell), one follower per process, in the background for long runs:
     .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --scenario B2 --follower 3 --world-only
 Writes results/phase2/<out>/{<method>.npz, summary.csv, summary.txt, errors.png}; for B also world.png (top view:
 obstacles, paths, where the leader was hidden). --world-only: world.png from the nominal paths, no simulation.
-Default <out>: gap5_f<n> (A), b1_f<n> / b2_f<n> (B).
+Default <out>: gap5_f<n> (A), b1_f<n> / b2_f<n> / b1t_f<n> / b2t_f<n> (B; T = turning versions, D53).
 """
 
 from __future__ import annotations
@@ -174,7 +174,7 @@ def world_figure(scen, leader_path, follower_path, hidden, args, path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--scenario", default="A", choices=["A", "B1", "B2"])
+    ap.add_argument("--scenario", default="A", choices=["A", "B1", "B2", "B1T", "B2T"])
     ap.add_argument("--world-seed", type=int, default=0, help="B1 pillar placement seed")
     ap.add_argument("--world-only", action="store_true", help="B: plot the world from nominal paths, no simulation")
     ap.add_argument("--fov-h-deg", type=float, default=90.0, help="camera field of view (D52)")
@@ -208,7 +208,8 @@ def main(argv=None):
     if args.scenario == "A":
         leader = ManoeuvringLeader.random(case.leader.p0, case.leader.velocity, args.zeta, seed=args.seed)
     else:
-        scen = SCENARIOS[args.scenario](args.world_seed) if args.scenario == "B1" else SCENARIOS["B2"]()
+        make = SCENARIOS[args.scenario]
+        scen = make(args.world_seed) if args.scenario in ("B1", "B1T") else make()
         leader = scen.leader
         if leader.accel_bound > args.zeta:
             raise ValueError(f"route acceleration {leader.accel_bound:.3f} exceeds the design bound zeta {args.zeta}")

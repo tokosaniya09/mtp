@@ -7,8 +7,15 @@ bias):
     minimise sum_k lam^(K-k) || y_k + sk(ell_k) phi ||^2
     normal equations: A phi = c,  A = sum lam^(K-k) (I - ell_k ell_k^T),  c = sum lam^(K-k) ell_k x y_k
 using -sk(ell)^2 = I - ell ell^T (unit ell) and sk(ell) y = ell x y. For a constant ell this is (N2.8):
-phi_hat_perp = ell x mean(y). The component of phi along ell is not observable (and does not move the reading);
-a small ridge term eps I keeps it at zero.
+phi_hat_perp = ell x mean(y). The component of phi along ell is not observable (and does not move the reading
+while the line of sight stays at ell).
+
+[Eng] E27: the solve uses only the observable directions: eigen-decompose A = sum w_i v_i v_i^T and keep the
+directions with w_i >= rel_tol * max(w) (truncated pseudo-inverse); the others are set to zero. A small ridge
+(the first version, eps = 1e-6) is not enough: with a nearly constant line of sight, A is nearly singular and
+noise in c along the weak direction was amplified to a 180 deg rotation about ell (scenario B2T, follower 2), which
+mirrors the reading as soon as the line of sight moves. With rel_tol = 1e-2, a kept direction has at least about
+sqrt(1e-2) rad = 5.7 deg of line-of-sight excitation.
 
 Units: rad (body frame). Plant-agnostic (working rule 10).
 """
@@ -19,12 +26,15 @@ import numpy as np
 
 
 class DirectionBiasCalibrator:
-    """Recursive least squares for phi_b. lam: forgetting factor per sample (0 < lam <= 1); eps: ridge."""
+    """Recursive least squares for phi_b. lam: forgetting factor per sample (0 < lam <= 1); rel_tol: relative
+    eigenvalue threshold of the truncated solve (E27)."""
 
-    def __init__(self, lam: float = 0.995, eps: float = 1e-6):
+    def __init__(self, lam: float = 0.995, rel_tol: float = 1e-2):
         if not 0.0 < lam <= 1.0:
             raise ValueError("lam must be in (0, 1]")
-        self.lam, self.eps = float(lam), float(eps)
+        if not 0.0 < rel_tol < 1.0:
+            raise ValueError("rel_tol must be in (0, 1)")
+        self.lam, self.rel_tol = float(lam), float(rel_tol)
         self.A = np.zeros((3, 3))
         self.c = np.zeros(3)
         self.n = 0
@@ -34,7 +44,10 @@ class DirectionBiasCalibrator:
         """phi_hat_b (3,) rad, body frame; zero before the first sample."""
         if self.n == 0:
             return np.zeros(3)
-        return np.linalg.solve(self.A + self.eps * np.eye(3), self.c)
+        w, V = np.linalg.eigh(self.A)
+        keep = w >= self.rel_tol * w.max()
+        Vk = V[:, keep]
+        return Vk @ ((Vk.T @ self.c) / w[keep])
 
     def update(self, b: np.ndarray, s: np.ndarray, R_j: np.ndarray) -> np.ndarray:
         """Add one sample taken while the leader is visible.

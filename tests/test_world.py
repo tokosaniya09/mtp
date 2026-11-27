@@ -104,3 +104,17 @@ def test_b2_building_clearance_and_leader_bound():
     for s in (sc, scenario_b1(0)):
         assert s.leader.accel_bound == pytest.approx(0.75 ** 2 / 4.0)
         assert s.leader.accel_bound <= 0.2                    # within the D50 bound zeta
+
+
+def test_turning_worlds_clearance_and_bounds():
+    """D53: B1T pillars keep 0.6 m from the zig-zag paths; B2T wall 0.57 m from the follower paths (measured)."""
+    from vsfc.sim.world import scenario_b1t, scenario_b2t
+    for seed in (0, 1, 2):
+        sc = scenario_b1t(seed)
+        _, paths = nominal_paths(sc.leader, T=50.0, dt=0.01)
+        assert min(sc.world.clearance(p).min() for p in paths) >= 0.6 - 0.02
+        assert sc.leader.accel_bound == pytest.approx(0.75 ** 2 / 3.0) and sc.leader.accel_bound <= 0.2
+    sc = scenario_b2t()
+    _, paths = nominal_paths(sc.leader, T=50.0, dt=0.01)
+    assert min(sc.world.clearance(p).min() for p in paths) == pytest.approx(0.572, abs=0.005)
+    assert sc.leader.accel_bound <= 0.2

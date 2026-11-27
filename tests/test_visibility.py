@@ -109,3 +109,34 @@ def test_b2_one_long_gap(follower):
     """Measured 2026-11-27: one gap of 11.66 s (f2, from 13.5 s) / 11.67 s (f3, from 12.2 s)."""
     g = _nominal(scenario_b2(), follower)
     assert len(g) == 1 and g[0][1] - g[0][0] == pytest.approx(11.66, abs=0.05) and g[0][0] > 12.0
+
+
+def _turning(sc, t):
+    return np.array([np.linalg.norm(sc.leader.state(tt)[2]) > 1e-9 for tt in t])
+
+
+@pytest.mark.parametrize("follower", [1, 2])
+def test_b1t_short_gaps_mostly_during_turns(follower):
+    """Measured 2026-11-27 (seed 0): 7 gaps each, ~8.3 / 9.3 s hidden, 92 % / 76 % of it while the leader turns."""
+    from vsfc.sim.world import scenario_b1t
+    sc = scenario_b1t(0)
+    g = _nominal(sc, follower)
+    assert 6 <= len(g) <= 9 and 7.5 < sum(b - a for a, b in g) < 10.0
+    t = np.arange(0.0, 50.0, 0.01)
+    hid = np.zeros(len(t), bool)
+    for a, b in g:
+        hid |= (t >= a) & (t < b)
+    assert (hid & _turning(sc, t)).sum() / hid.sum() > 0.7
+
+
+@pytest.mark.parametrize("follower", [1, 2])
+def test_b2t_whole_jog_hidden(follower):
+    """Measured 2026-11-27: one 16.1 s gap (f2 13.5-29.6 s, f3 12.5-28.6 s); the jog's turns run 13.4-27.4 s."""
+    from vsfc.sim.world import scenario_b2t
+    sc = scenario_b2t()
+    g = _nominal(sc, follower)
+    assert len(g) == 1 and g[0][1] - g[0][0] == pytest.approx(16.08, abs=0.05)
+    t = np.arange(0.0, 50.0, 0.01)
+    turn = _turning(sc, t)
+    a, b = g[0]
+    assert turn[(t < a - 0.2) | (t > b)].sum() == 0          # no turning outside the gap (0.2 s slack at the start)

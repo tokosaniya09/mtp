@@ -2,7 +2,7 @@ follower 2, {'scenario': 'B1', 'world_seed': 0, 'world_only': False, 'fov_h_deg'
 tau_c = 2.82 s
 
 method=always | est_pos_max_hidden=0.0 | est_pos_mean_hidden=0.0 | est_vel_max_hidden=0.0 | form_max=0.335 | form_rms=0.1812 | n_gaps=0.0 | hidden_total=0.0 | gap_max=0.0 | visible_between_min=0.0 | extra_form_max=0.0 | extra_form_rms=0.0 | min_clearance=1.0637
-method=ours | est_pos_max_hidden=0.3843 | est_pos_mean_hidden=0.0577 | est_vel_max_hidden=0.2676 | form_max=0.6657 | form_rms=0.2606 | n_gaps=7.0 | hidden_total=9.085 | gap_max=3.251 | visible_between_min=1.053 | extra_form_max=0.3308 | extra_form_rms=0.0794 | min_clearance=0.7275
+method=ours | est_pos_max_hidden=0.3843 | est_pos_mean_hidden=0.0576 | est_vel_max_hidden=0.2676 | form_max=0.6653 | form_rms=0.2605 | n_gaps=7.0 | hidden_total=9.085 | gap_max=3.251 | visible_between_min=1.054 | extra_form_max=0.3303 | extra_form_rms=0.0793 | min_clearance=0.7283
 method=no_calib | est_pos_max_hidden=0.3843 | est_pos_mean_hidden=0.0577 | est_vel_max_hidden=0.2676 | form_max=0.6586 | form_rms=0.2592 | n_gaps=7.0 | hidden_total=9.086 | gap_max=3.248 | visible_between_min=1.044 | extra_form_max=0.3236 | extra_form_rms=0.078 | min_clearance=0.7217
 method=predict | est_pos_max_hidden=0.4979 | est_pos_mean_hidden=0.0639 | est_vel_max_hidden=0.2676 | form_max=0.7321 | form_rms=0.2782 | n_gaps=7.0 | hidden_total=9.086 | gap_max=3.25 | visible_between_min=1.054 | extra_form_max=0.3971 | extra_form_rms=0.097 | min_clearance=0.6541
 method=frozen | est_pos_max_hidden=0.4559 | est_pos_mean_hidden=0.0712 | est_vel_max_hidden=0.281 | form_max=0.7441 | form_rms=0.2624 | n_gaps=7.0 | hidden_total=9.086 | gap_max=3.252 | visible_between_min=1.053 | extra_form_max=0.4091 | extra_form_rms=0.0812 | min_clearance=0.6435
