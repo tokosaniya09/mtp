@@ -68,8 +68,8 @@ def build(args, method, case, fol, scen=None):
     ctrl = CascadeController(lambda d: policy(lo_po, wo["W_a"], d), lambda xe: policy(pi_, wi["W_a"], xe),
                              ReferenceGenerator.from_case_study(case, fol, dt=args.h))
     w_bar = np.linalg.norm(fol.delta) * np.deg2rad(args.design_angle_deg) + args.range_sigma
-    hid = TwoStageHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=args.omega,
-                                  tau_c=switch_time(args.omega, args.zeta, w_bar))
+    tau_c = switch_time(args.omega, args.zeta, w_bar) if getattr(args, "tau_c", None) is None else args.tau_c
+    hid = TwoStageHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=args.omega, tau_c=tau_c)
     mode, calib = METHODS[method]
     est = SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
                             hidden_mode=mode, calibrate=calib)
@@ -172,7 +172,7 @@ def world_figure(scen, leader_path, follower_path, hidden, args, path):
     plt.close(fig)
 
 
-def main(argv=None):
+def make_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", default="A", choices=["A", "B1", "B2", "B1T", "B2T"])
     ap.add_argument("--world-seed", type=int, default=0, help="B1 pillar placement seed")
@@ -196,13 +196,14 @@ def main(argv=None):
     ap.add_argument("--design-angle-deg", type=float, default=5.0, help="direction accuracy assumed for tau_c")
     ap.add_argument("--uwb-hz", type=float, default=20.0)
     ap.add_argument("--omega", type=float, default=1.0)
+    ap.add_argument("--tau-c", type=float, default=None, help="override the switch time (s); default (N2.6)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
-    args = ap.parse_args(argv)
-    if args.out is None:
-        args.out = f"gap5_f{args.follower}" if args.scenario == "A" else f"{args.scenario.lower()}_f{args.follower}"
+    return ap
 
-    case = load_case_study()
+
+def setup(args, case):
+    """(follower config, scenario or None, leader, CascadeSystem) for the chosen scenario."""
     fol = next(f for f in case.followers if f.id == args.follower)
     scen = None
     if args.scenario == "A":
@@ -213,7 +214,16 @@ def main(argv=None):
         leader = scen.leader
         if leader.accel_bound > args.zeta:
             raise ValueError(f"route acceleration {leader.accel_bound:.3f} exceeds the design bound zeta {args.zeta}")
-    system = CascadeSystem.from_case_study(case, fol, leader=leader)
+    return fol, scen, leader, CascadeSystem.from_case_study(case, fol, leader=leader)
+
+
+def main(argv=None):
+    args = make_parser().parse_args(argv)
+    if args.out is None:
+        args.out = f"gap5_f{args.follower}" if args.scenario == "A" else f"{args.scenario.lower()}_f{args.follower}"
+
+    case = load_case_study()
+    fol, scen, leader, system = setup(args, case)
     out = ROOT / "results" / "phase2" / args.out
     out.mkdir(parents=True, exist_ok=True)
 
