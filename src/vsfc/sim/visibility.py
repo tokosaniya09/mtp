@@ -9,7 +9,8 @@ so that the simulator does not change between scenarios (D51):
 - Scenario A (this module): timetables, for controlled gap lengths (theorem tests and sweeps).
     GapSchedule        first visible period, then n_gaps cycles of (hidden T_u, visible T_s)
     RandomGapSchedule  hidden and visible lengths drawn uniformly from given ranges (Monte Carlo), seeded
-- Scenario B (later): geometric line-of-sight and field-of-view checks against obstacles; uses p_j, R_j, q_i.
+- Scenario B (D52): GeometricVisibility, line of sight against the obstacles of `sim.world` and the camera field
+  of view; uses p_j, R_j, q_i. Also gives `obstructed(p_j, q_i)` (direct path blocked, for the UWB option).
 
 Intervals are right-open: hidden on [t_start, t_end). Times in s.
 """
@@ -95,3 +96,40 @@ class AlwaysVisible:
 
     def visible(self, t: float, p_j=None, R_j=None, q_i=None) -> bool:
         return True
+
+
+@dataclass(frozen=True)
+class GeometricVisibility:
+    """[Eng] D52, scenario B: sigma_j = 1 iff the marker is inside the camera's field of view AND the segment from
+    the camera to the marker is clear of every obstacle grown by the marker radius.
+
+    Field of view: c = R_j^T (q_i - p_j) is the marker in the camera (body) frame, optical axis = body x
+    (`docs/equation_map.md` §2). In view iff c_x > 0, |atan2(c_y, c_x)| <= fov_h / 2, |atan2(c_z, c_x)| <= fov_v / 2.
+    The camera sits at the follower's centre p_j. world: `sim.world.World`; angles in rad.
+    """
+
+    world: object
+    fov_h: float = np.deg2rad(90.0)
+    fov_v: float = np.deg2rad(70.0)
+    margin: float = 0.1
+
+    def in_view(self, p_j, R_j, q_i) -> bool:
+        c = np.asarray(R_j, float).T @ (np.asarray(q_i, float) - np.asarray(p_j, float))
+        return bool(c[0] > 0.0 and abs(np.arctan2(c[1], c[0])) <= self.fov_h / 2
+                    and abs(np.arctan2(c[2], c[0])) <= self.fov_v / 2)
+
+    def obstructed(self, p_j, q_i) -> bool:
+        """Direct path blocked (no margin): used for the UWB non-line-of-sight option (D52 (4))."""
+        return self.world.segment_obstructed(p_j, q_i, 0.0)
+
+    def visible(self, t: float, p_j=None, R_j=None, q_i=None) -> bool:
+        if p_j is None or R_j is None or q_i is None:
+            raise ValueError("GeometricVisibility needs p_j, R_j and q_i")
+        return self.in_view(p_j, R_j, q_i) and not self.world.segment_obstructed(p_j, q_i, self.margin)
+
+
+def hidden_intervals(t: np.ndarray, visible: np.ndarray) -> list[tuple[float, float]]:
+    """Hidden intervals [(start, end), ...] of a sampled visibility record (end = first visible sample after)."""
+    t, hid = np.asarray(t), ~np.asarray(visible, bool)
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], hid.astype(int), [0]])))
+    return [(float(t[a]), float(t[b]) if b < len(t) else float(t[-1])) for a, b in zip(edges[::2], edges[1::2])]

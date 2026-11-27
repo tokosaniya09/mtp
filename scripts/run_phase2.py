@@ -1,7 +1,8 @@
-"""Phase 2 component 7: closed-loop runs with the learned controller (scenario A, D50, D51).
+"""Phase 2 components 7-8: closed-loop runs with the learned controller, scenario A (gap timetable) or B1 / B2
+(obstacle worlds: line of sight + field of view) (D50, D51, D52).
 
 Runs the full cascade (plant (1), learned outer and attitude policies from Phase 1) with the switched estimator
-(note 2), UWB range + biased direction (eqs. (8)-(9)) and a gap schedule, for several estimator variants, and
+(note 2), UWB range + biased direction (eqs. (8)-(9)) and a visibility model, for several estimator variants, and
 writes per-run .npz, a summary table and a diagnostic figure.
 
 Methods: ours (two-stage + bias calibration), no_calib, predict (camera-only prediction), frozen (estimate held),
@@ -9,7 +10,11 @@ always (ours with full visibility: the reference for the extra formation error, 
 
 Run (PowerShell), one follower per process, in the background for long runs:
     .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --follower 2 --out gap5_f2
-Writes results/phase2/<out>/{<method>.npz, summary.csv, summary.txt, errors.png}
+    .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --scenario B1 --follower 2
+    .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --scenario B2 --follower 3 --world-only
+Writes results/phase2/<out>/{<method>.npz, summary.csv, summary.txt, errors.png}; for B also world.png (top view:
+obstacles, paths, where the leader was hidden). --world-only: world.png from the nominal paths, no simulation.
+Default <out>: gap5_f<n> (A), b1_f<n> / b2_f<n> (B).
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                                # noqa: E402
 import numpy as np                                             # noqa: E402
+from matplotlib.patches import Circle, Rectangle               # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -41,7 +47,8 @@ from vsfc.sim.cascade import CascadeSystem                    # noqa: E402
 from vsfc.sim.inner_loop import build_inner_problem           # noqa: E402
 from vsfc.sim.leaders import ManoeuvringLeader                # noqa: E402
 from vsfc.sim.phase2 import simulate_phase2                   # noqa: E402
-from vsfc.sim.visibility import AlwaysVisible, GapSchedule    # noqa: E402
+from vsfc.sim.visibility import AlwaysVisible, GapSchedule, GeometricVisibility, hidden_intervals  # noqa: E402
+from vsfc.sim.world import MARKER_RADIUS, SCENARIOS, Box, Pillar, nominal_paths  # noqa: E402
 from vsfc.switched_estimator import SwitchedEstimator         # noqa: E402
 from vsfc.uwb import UWBSensor                                # noqa: E402
 
@@ -53,7 +60,7 @@ STYLES = {"ours": "-", "no_calib": "--", "predict": "-.", "frozen": ":", "always
 INK, MUTED, GRID, SHADE = "#2b2b2a", "#6b6a64", "#e6e5e0", "#f0efec"
 
 
-def build(args, method, case, fol):
+def build(args, method, case, fol, scen=None):
     lo_po = build_problem(case, fol)
     wo = np.load(ROOT / "results" / "phase1_5" / f"weights_f{fol.id}.npz")
     pi_ = build_inner_problem(fol, case.learning_inner.critic_degrees, case.learning_inner.actor_degrees)
@@ -67,46 +74,99 @@ def build(args, method, case, fol):
     est = SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
                             hidden_mode=mode, calibrate=calib)
     uwb = UWBSensor(range_sigma=args.range_sigma, dir_sigma=np.deg2rad(args.dir_sigma_deg),
-                    bias=np.deg2rad([0.0, 0.0, args.bias_deg]), rate_hz=args.uwb_hz, seed=args.seed + 1000)
-    vis = AlwaysVisible() if method == "always" else GapSchedule(args.t_first, args.t_hidden, args.t_visible,
-                                                                  args.n_gaps)
+                    bias=np.deg2rad([0.0, 0.0, args.bias_deg]), rate_hz=args.uwb_hz, seed=args.seed + 1000,
+                    nlos_range_bias=args.nlos_range_bias, nlos_dir_sigma=np.deg2rad(args.nlos_dir_sigma_deg))
+    if method == "always":
+        vis = AlwaysVisible()
+    elif scen is None:
+        vis = GapSchedule(args.t_first, args.t_hidden, args.t_visible, args.n_gaps)
+    else:
+        vis = GeometricVisibility(scen.world, np.deg2rad(args.fov_h_deg), np.deg2rad(args.fov_v_deg), MARKER_RADIUS)
     return ctrl, est, uwb, vis, hid.tau_c
 
 
-def summarise(tr, ref):
+def follower_positions(system, tr):
+    """p_j = p_i + h_i - x* (s* + e): inverse of the feature definition (eq. (2) with D19), (K+1, 3) m."""
+    p_i = np.array([system.leader.state(t)[0] for t in tr.t])
+    return p_i + system.h_i - tr.x_star * (system.s_star + tr.e)
+
+
+def summarise(tr, ref, clearance=None):
     hidden = ~tr.visible
+    gaps = hidden_intervals(tr.t, tr.visible)
+    lengths = [b - a for a, b in gaps]
+    between = [gaps[k + 1][0] - gaps[k][1] for k in range(len(gaps) - 1)]
     row = {"est_pos_max_hidden": tr.est_pos_error[hidden].max() if hidden.any() else 0.0,
            "est_pos_mean_hidden": tr.est_pos_error[hidden].mean() if hidden.any() else 0.0,
            "est_vel_max_hidden": tr.est_vel_error[hidden].max() if hidden.any() else 0.0,
-           "form_max": tr.formation_error.max(), "form_rms": float(np.sqrt(np.mean(tr.formation_error ** 2)))}
+           "form_max": tr.formation_error.max(), "form_rms": float(np.sqrt(np.mean(tr.formation_error ** 2))),
+           "n_gaps": len(gaps), "hidden_total": float(np.sum(lengths)), "gap_max": max(lengths, default=0.0),
+           "visible_between_min": min(between, default=0.0)}
     if ref is not None:
         row["extra_form_max"] = row["form_max"] - ref.formation_error.max()
         row["extra_form_rms"] = row["form_rms"] - float(np.sqrt(np.mean(ref.formation_error ** 2)))
+    if clearance is not None:
+        row["min_clearance"] = float(clearance.min())
     return row
+
+
+def _style(ax):
+    ax.grid(True, color=GRID, linewidth=0.6)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(MUTED)
+    ax.tick_params(colors=MUTED, labelsize=8)
 
 
 def figure(runs, args, path):
     fig, axes = plt.subplots(2, 1, figsize=(8, 5.2), sharex=True)
+    shade_run = runs.get("ours") or next((tr for m, tr in runs.items() if m != "always"), None)
+    shade = hidden_intervals(shade_run.t, shade_run.visible) if shade_run is not None else []
     for ax, key, ylab in ((axes[0], "est_pos_error", "estimation error (m)"),
                           (axes[1], "formation_error", "formation error (m)")):
-        for a, b in GapSchedule(args.t_first, args.t_hidden, args.t_visible, args.n_gaps).hidden:
+        for a, b in shade:
             ax.axvspan(a, b, color=SHADE, linewidth=0)
         for m, tr in runs.items():
             if key == "est_pos_error" and m == "always":
                 continue
             ax.plot(tr.t, getattr(tr, key), color=COLORS[m], linestyle=STYLES[m], linewidth=1.6, label=m)
         ax.set_ylabel(ylab, color=INK, fontsize=9)
-        ax.grid(True, color=GRID, linewidth=0.6)
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-        for s in ("left", "bottom"):
-            ax.spines[s].set_color(MUTED)
-        ax.tick_params(colors=MUTED, labelsize=8)
+        _style(ax)
     axes[0].legend(loc="upper right", fontsize=8, frameon=False, ncol=5)
     axes[1].legend(loc="upper right", fontsize=8, frameon=False, ncol=5)
-    axes[0].set_title(f"follower {args.follower}: shaded = leader hidden; zeta = {args.zeta} m/s^2, UWB direction "
-                      f"{args.dir_sigma_deg} deg noise + {args.bias_deg} deg bias", fontsize=9, color=INK, loc="left")
+    axes[0].set_title(f"{args.scenario}, follower {args.follower}: shaded = leader hidden (ours); zeta = {args.zeta} "
+                      f"m/s^2, UWB direction {args.dir_sigma_deg} deg noise + {args.bias_deg} deg bias",
+                      fontsize=9, color=INK, loc="left")
     axes[1].set_xlabel("time (s)", color=INK, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def world_figure(scen, leader_path, follower_path, hidden, args, path):
+    """Top view: obstacles (grey), leader path, follower path; follower positions where the leader was hidden
+    drawn thick. The formation offset is fixed in world axes (D52), so the sight line always points roughly +x."""
+    fig, ax = plt.subplots(figsize=(5.2, 7.5))
+    for o in scen.world.obstacles:
+        if isinstance(o, Pillar):
+            ax.add_patch(Circle(o.centre, o.radius, color=MUTED, linewidth=0))
+        elif isinstance(o, Box):
+            ax.add_patch(Rectangle(o.lo[:2], *(o.hi - o.lo)[:2], color=MUTED, linewidth=0))
+    ax.plot(leader_path[:, 0], leader_path[:, 1], color=INK, linewidth=1.4, label="leader")
+    ax.plot(follower_path[:, 0], follower_path[:, 1], color=COLORS["ours"], linewidth=1.0,
+            label=f"follower {args.follower}")
+    fp = np.where(hidden[:, None], follower_path, np.nan)
+    ax.plot(fp[:, 0], fp[:, 1], color=COLORS["no_calib"], linewidth=3.0, label="leader hidden")
+    for k in range(0, len(leader_path), max(1, len(leader_path) // 10)):     # a few sight lines
+        ax.plot([follower_path[k, 0], leader_path[k, 0]], [follower_path[k, 1], leader_path[k, 1]],
+                color=GRID, linewidth=0.8, zorder=0)
+    ax.set_aspect("equal")
+    ax.set_xlabel("x (m)", color=INK, fontsize=9)
+    ax.set_ylabel("y (m)", color=INK, fontsize=9)
+    ax.set_title(f"{scen.name} ({scen.notes}), follower {args.follower}", fontsize=9, color=INK, loc="left")
+    ax.legend(loc="lower right", fontsize=8, frameon=False)
+    _style(ax)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -114,6 +174,13 @@ def figure(runs, args, path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
+    ap.add_argument("--scenario", default="A", choices=["A", "B1", "B2"])
+    ap.add_argument("--world-seed", type=int, default=0, help="B1 pillar placement seed")
+    ap.add_argument("--world-only", action="store_true", help="B: plot the world from nominal paths, no simulation")
+    ap.add_argument("--fov-h-deg", type=float, default=90.0, help="camera field of view (D52)")
+    ap.add_argument("--fov-v-deg", type=float, default=70.0)
+    ap.add_argument("--nlos-range-bias", type=float, default=0.0, help="m, UWB when the direct path is blocked")
+    ap.add_argument("--nlos-dir-sigma-deg", type=float, default=0.0)
     ap.add_argument("--follower", type=int, default=2)
     ap.add_argument("--methods", default="always,ours,no_calib,predict,frozen")
     ap.add_argument("--zeta", type=float, default=0.2, help="leader acceleration bound, m/s^2 (D50)")
@@ -130,28 +197,54 @@ def main(argv=None):
     ap.add_argument("--uwb-hz", type=float, default=20.0)
     ap.add_argument("--omega", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--out", default="gap5_f2")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
+    if args.out is None:
+        args.out = f"gap5_f{args.follower}" if args.scenario == "A" else f"{args.scenario.lower()}_f{args.follower}"
 
     case = load_case_study()
     fol = next(f for f in case.followers if f.id == args.follower)
-    leader = ManoeuvringLeader.random(case.leader.p0, case.leader.velocity, args.zeta, seed=args.seed)
+    scen = None
+    if args.scenario == "A":
+        leader = ManoeuvringLeader.random(case.leader.p0, case.leader.velocity, args.zeta, seed=args.seed)
+    else:
+        scen = SCENARIOS[args.scenario](args.world_seed) if args.scenario == "B1" else SCENARIOS["B2"]()
+        leader = scen.leader
+        if leader.accel_bound > args.zeta:
+            raise ValueError(f"route acceleration {leader.accel_bound:.3f} exceeds the design bound zeta {args.zeta}")
     system = CascadeSystem.from_case_study(case, fol, leader=leader)
-    x0 = system.initial_state(np.zeros(3), np.zeros(3), np.zeros(3))      # start in formation, level
     out = ROOT / "results" / "phase2" / args.out
     out.mkdir(parents=True, exist_ok=True)
+
+    if args.world_only:
+        if scen is None:
+            raise ValueError("--world-only needs a B scenario")
+        t, paths = nominal_paths(leader, offsets=(system.h_i - np.asarray(fol.delta, float),), T=args.T, dt=0.01)
+        vis = GeometricVisibility(scen.world, np.deg2rad(args.fov_h_deg), np.deg2rad(args.fov_v_deg), MARKER_RADIUS)
+        v = np.array([vis.visible(tt, p_j=a, R_j=np.eye(3), q_i=b + system.h_i)
+                      for tt, a, b in zip(t, paths[1], paths[0])])
+        gaps = hidden_intervals(t, v)
+        print(f"{scen.name} f{args.follower} nominal: {len(gaps)} gaps, lengths "
+              f"{np.round([b - a for a, b in gaps], 2)}, min clearance {scen.world.clearance(paths[1]).min():.2f} m")
+        world_figure(scen, paths[0], paths[1], ~v, args, out / "world_nominal.png")
+        print(f"saved {(out / 'world_nominal.png').relative_to(ROOT)}")
+        return 0
+
+    x0 = system.initial_state(np.zeros(3), np.zeros(3), np.zeros(3))      # start in formation, level
     methods = [m.strip() for m in args.methods.split(",")]
     runs, tau_c = {}, None
     for m in methods:
-        ctrl, est, uwb, vis, tau_c = build(args, m, case, fol)
+        ctrl, est, uwb, vis, tau_c = build(args, m, case, fol, scen)
         t0 = time.time()
         runs[m] = simulate_phase2(system, ctrl, est, vis, uwb, x0, args.T, args.h)
         runs[m].save(out / f"{m}.npz")
         print(f"  {m}: {time.time() - t0:.0f} s", flush=True)
     ref = runs.get("always")
+    pos = {m: follower_positions(system, tr) for m, tr in runs.items()}
     rows = []
     for m, tr in runs.items():
-        rows.append({"method": m, **{k: round(float(v), 4) for k, v in summarise(tr, ref).items()}})
+        clr = scen.world.clearance(pos[m]) if scen is not None else None
+        rows.append({"method": m, **{k: round(float(v), 4) for k, v in summarise(tr, ref, clr).items()}})
     keys = list(rows[0].keys()) + [k for r in rows for k in r if k not in rows[0]]
     keys = list(dict.fromkeys(keys))
     with open(out / "summary.csv", "w", newline="", encoding="utf-8") as f:
@@ -163,6 +256,9 @@ def main(argv=None):
     (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     figure(runs, args, out / "errors.png")
+    if scen is not None and "ours" in runs:
+        p_lead = np.array([leader.state(t)[0] for t in runs["ours"].t])
+        world_figure(scen, p_lead, pos["ours"], ~runs["ours"].visible, args, out / "world.png")
     print(f"saved {out.relative_to(ROOT)}")
     return 0
 

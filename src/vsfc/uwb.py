@@ -59,6 +59,10 @@ class UWBSensor:
     """Sampled UWB range + direction sensor (simulation side, [Eng]).
 
     range_sigma: m; dir_sigma: rad (RMS total angle); bias: (3,) rad body frame; rate_hz: sample rate.
+
+    [Eng] D52 (4), non-line-of-sight option (off by default): when the direct path is blocked (`nlos=True` in
+    `measure`), the range gets an extra positive bias nlos_range_bias (m, longer indirect path) and the direction
+    an extra noise of RMS nlos_dir_sigma (rad), drawn like phi_n. No sourced values exist (F15, C12): Phase 3 sweep.
     """
 
     range_sigma: float = 0.10
@@ -66,22 +70,32 @@ class UWBSensor:
     bias: np.ndarray = field(default_factory=lambda: np.zeros(3))
     rate_hz: float = 20.0
     seed: int = 0
+    nlos_range_bias: float = 0.0
+    nlos_dir_sigma: float = 0.0
 
     def __post_init__(self):
         self.bias = np.asarray(self.bias, float)
         self._rng = np.random.default_rng(self.seed)
 
-    def direction_noise(self, r: np.ndarray, R_j: np.ndarray) -> np.ndarray:
-        """phi_n (3,) body frame, perpendicular to the line of sight, per-axis std dir_sigma / sqrt(2)."""
+    def direction_noise(self, r: np.ndarray, R_j: np.ndarray, sigma: float | None = None) -> np.ndarray:
+        """phi_n (3,) body frame, perpendicular to the line of sight, per-axis std sigma / sqrt(2)
+        (sigma = dir_sigma by default)."""
+        sigma = self.dir_sigma if sigma is None else sigma
         ell_b = R_j.T @ (np.asarray(r, float) / np.linalg.norm(r))
         m1 = np.cross(ell_b, [1.0, 0.0, 0.0] if abs(ell_b[0]) < 0.9 else [0.0, 1.0, 0.0])
         m1 /= np.linalg.norm(m1)
         m2 = np.cross(ell_b, m1)
-        g = self._rng.normal(0.0, self.dir_sigma / np.sqrt(2.0), 2)
+        g = self._rng.normal(0.0, sigma / np.sqrt(2.0), 2)
         return g[0] * m1 + g[1] * m2
 
-    def measure(self, r: np.ndarray, R_j: np.ndarray) -> tuple[float, np.ndarray]:
-        """One sample: (d (8), b (9)) for true relative position r (3,) and follower attitude R_j."""
+    def measure(self, r: np.ndarray, R_j: np.ndarray, nlos: bool = False) -> tuple[float, np.ndarray]:
+        """One sample: (d (8), b (9)) for true relative position r (3,) and follower attitude R_j; nlos: direct
+        path blocked (adds the D52 non-line-of-sight errors; no extra random draws when they are zero)."""
         d = float(np.linalg.norm(r)) + float(self._rng.normal(0.0, self.range_sigma))
-        b = direction(r, R_j, self.bias + self.direction_noise(r, R_j))
+        phi = self.bias + self.direction_noise(r, R_j)
+        if nlos:
+            d += self.nlos_range_bias
+            if self.nlos_dir_sigma > 0.0:
+                phi = phi + self.direction_noise(r, R_j, self.nlos_dir_sigma)
+        b = direction(r, R_j, phi)
         return d, b

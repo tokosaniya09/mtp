@@ -81,3 +81,27 @@ def test_direction_noise_rms_and_perpendicular():
     phis = np.array([s.direction_noise(R_PAPER, R_j) for _ in range(20000)])
     np.testing.assert_allclose(phis @ ell_b, 0.0, atol=1e-12)
     assert np.sqrt(np.mean(np.sum(phis ** 2, axis=1))) == pytest.approx(np.deg2rad(10.0), rel=0.02)
+
+
+def test_nlos_option_off_by_default_and_same_random_stream():
+    a, b = UWBSensor(seed=7), UWBSensor(seed=7, nlos_range_bias=0.0, nlos_dir_sigma=0.0)
+    R_j = np.eye(3)
+    for k in range(20):
+        da, ba = a.measure(R_PAPER, R_j)
+        db, bb = b.measure(R_PAPER, R_j, nlos=(k % 2 == 0))
+        assert da == db
+        np.testing.assert_array_equal(ba, bb)
+
+
+def test_nlos_adds_range_bias_and_direction_noise():
+    R_j = np.eye(3)
+    s = UWBSensor(range_sigma=0.0, dir_sigma=0.0, nlos_range_bias=0.5, nlos_dir_sigma=np.deg2rad(10.0), seed=1)
+    d, b = s.measure(R_PAPER, R_j, nlos=False)
+    assert d == pytest.approx(np.linalg.norm(R_PAPER))
+    np.testing.assert_allclose(b, R_PAPER / np.linalg.norm(R_PAPER), atol=1e-12)
+    ang = []
+    for _ in range(5000):
+        d, b = s.measure(R_PAPER, R_j, nlos=True)
+        assert d == pytest.approx(np.linalg.norm(R_PAPER) + 0.5)
+        ang.append(_angle(b, R_PAPER))
+    assert np.sqrt(np.mean(np.square(ang))) == pytest.approx(np.deg2rad(10.0), rel=0.05)

@@ -47,3 +47,65 @@ def test_always_visible_and_common_interface():
     p, R, q = np.zeros(3), np.eye(3), np.ones(3)
     for model in (AlwaysVisible(), GapSchedule(1.0, 1.0, 1.0, 1), RandomGapSchedule(1.0, 5.0, (1, 2), (1, 2))):
         assert model.visible(0.5, p_j=p, R_j=R, q_i=q) is True
+
+
+# ---------------- scenario B: GeometricVisibility (D52) ----------------
+
+from vsfc.dynamics import euler_to_rotation  # noqa: E402
+from vsfc.sim.visibility import GeometricVisibility, hidden_intervals  # noqa: E402
+from vsfc.sim.world import Pillar, World, nominal_paths, scenario_b1, scenario_b2  # noqa: E402
+
+
+def test_field_of_view_limits():
+    vis = GeometricVisibility(World(()))
+    p = np.zeros(3)
+    assert vis.visible(0.0, p_j=p, R_j=np.eye(3), q_i=np.array([4.0, 1.0, 1.0]))      # formation: ~14 deg
+    assert not vis.visible(0.0, p_j=p, R_j=np.eye(3), q_i=np.array([-4.0, 0.0, 0.0]))  # behind
+    assert vis.in_view(p, np.eye(3), [1.0, 0.99, 0.0]) and not vis.in_view(p, np.eye(3), [1.0, 1.01, 0.0])
+    t35 = np.tan(np.deg2rad(35.0))
+    assert vis.in_view(p, np.eye(3), [1.0, 0.0, 0.99 * t35]) and not vis.in_view(p, np.eye(3), [1.0, 0.0, 1.01 * t35])
+    R = euler_to_rotation(np.array([0.0, 0.0, np.pi / 2]))                             # yawed 90 deg: looks +y
+    assert not vis.in_view(p, R, [4.0, 1.0, 1.0]) and vis.in_view(p, R, [1.0, 4.0, 1.0])
+
+
+def test_line_of_sight_with_marker_margin():
+    w = World((Pillar(np.array([2.0, 0.0]), 0.25, 8.0),))
+    vis = GeometricVisibility(w)
+    p, R = np.zeros(3), np.eye(3)
+    assert not vis.visible(0.0, p_j=p, R_j=R, q_i=np.array([4.0, 0.0, 0.0]))
+    q = np.array([4.0, 0.6, 0.0])                     # passes the axis at 0.3 m: clear of 0.25, not of 0.35
+    assert not vis.visible(0.0, p_j=p, R_j=R, q_i=q) and not vis.obstructed(p, q)
+    assert vis.visible(0.0, p_j=p, R_j=R, q_i=np.array([4.0, 0.8, 0.0]))
+    with pytest.raises(ValueError):
+        vis.visible(0.0)
+
+
+def test_hidden_intervals():
+    t = np.arange(10) * 0.5
+    v = np.array([1, 1, 0, 0, 1, 0, 1, 1, 0, 0], bool)
+    assert hidden_intervals(t, v) == [(1.0, 2.0), (2.5, 3.0), (4.0, 4.5)]
+    assert hidden_intervals(t, np.ones(10, bool)) == []
+
+
+def _nominal(sc, follower):
+    vis = GeometricVisibility(sc.world)
+    t, paths = nominal_paths(sc.leader, T=50.0, dt=0.01)
+    q = paths[0] + np.array([0.0, 0.0, 1.0])
+    v = [vis.visible(tt, p_j=a, R_j=np.eye(3), q_i=b) for tt, a, b in zip(t, paths[follower], q)]
+    return hidden_intervals(t, np.array(v))
+
+
+@pytest.mark.parametrize("follower", [1, 2])
+def test_b1_many_short_gaps(follower):
+    """Measured 2026-11-27 (seed 0): f2 7 gaps 0.93-3.23 s, f3 8 gaps 0.94-1.71 s, ~9.1 s hidden each."""
+    g = _nominal(scenario_b1(0), follower)
+    L = np.array([b - a for a, b in g])
+    assert 6 <= len(g) <= 9 and np.median(L) < 1.2 and 8.0 < L.sum() < 10.0
+    assert g[0][0] > 10.0                                     # visible at the start (calibration time)
+
+
+@pytest.mark.parametrize("follower", [1, 2])
+def test_b2_one_long_gap(follower):
+    """Measured 2026-11-27: one gap of 11.66 s (f2, from 13.5 s) / 11.67 s (f3, from 12.2 s)."""
+    g = _nominal(scenario_b2(), follower)
+    assert len(g) == 1 and g[0][1] - g[0][0] == pytest.approx(11.66, abs=0.05) and g[0][0] > 12.0

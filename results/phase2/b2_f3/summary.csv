@@ -1,0 +1,6 @@
+method,est_pos_max_hidden,est_pos_mean_hidden,est_vel_max_hidden,form_max,form_rms,n_gaps,hidden_total,gap_max,visible_between_min,extra_form_max,extra_form_rms,min_clearance
+always,0.0,0.0,0.0,0.2602,0.0825,0.0,0.0,0.0,0.0,0.0,0.0,1.0
+ours,0.2027,0.0638,0.0954,0.2612,0.0852,1.0,11.657,11.657,0.0,0.001,0.0026,0.9826
+no_calib,0.6091,0.307,0.1862,0.5554,0.2243,1.0,11.503,11.503,0.0,0.2952,0.1418,0.8395
+predict,0.0,0.0,0.0,0.2602,0.0825,1.0,11.667,11.667,0.0,0.0,0.0,1.0
+frozen,0.0,0.0,0.0,0.2602,0.0825,1.0,11.667,11.667,0.0,-0.0,0.0,1.0

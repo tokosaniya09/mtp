@@ -7,7 +7,8 @@ observer it reproduces Phase 1 exactly (tested). What changes:
   estimator while hidden) instead of the base observer alone;
 - [Ours] the controller gets delta = [e, v_hat] while visible (paper) and [e_hat, v_hat] while hidden;
 - [Eng] discrete events between RK4 steps: visibility (paper draft eq. (7)) from a visibility model, handovers,
-  UWB samples (eqs. (8)-(9)) at the sensor rate, held between samples;
+  UWB samples (eqs. (8)-(9)) at the sensor rate, held between samples; in scenario B a sample is flagged
+  non-line-of-sight when the visibility model reports the direct path obstructed (D52 (4));
 - [Eng] camera: exact e and e_dot while visible (D15 "exact"), as in Phase 1.
 
 Plant-agnostic pieces (controller, estimator, sensor models) are passed in; this module only wires them.
@@ -72,6 +73,7 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
     E, V, Z, VIS, MU = (np.empty((K + 1, 3)), np.empty((K + 1, 3)), np.empty((K + 1, 7)),
                         np.empty(K + 1, bool), np.empty((K, 3)))
     x_star, s_star = system.x_star, system.s_star
+    obstructed = getattr(visibility, "obstructed", None)            # scenario B only (D52 (4)): UWB direct path
     for i in range(K + 1):
         e, v_ij = system.relative(t[i], x)
         p_i = system.leader.state(t[i])[0]
@@ -82,7 +84,8 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
         if i == K:
             break
         if every and i % every == 0:
-            d, b = uwb.measure(x_star * (e + s_star), R_j)            # r = {}^v q_ij = x* s (eq. (2), footnote 1)
+            nlos = bool(obstructed(x[0:3], p_i + system.h_i)) if obstructed is not None else False
+            d, b = uwb.measure(x_star * (e + s_star), R_j, nlos=nlos)  # r = {}^v q_ij = x* s (eq. (2), footnote 1)
             estimator.uwb_sample(d, b, R_j)
         theta, omega = system.attitude(x)
         c = controller.step(estimator.delta(x[18:25], e if vis else None), theta, omega)
