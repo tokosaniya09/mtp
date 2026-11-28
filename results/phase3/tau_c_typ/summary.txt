@@ -1,0 +1,10 @@
+tau_c sweep: median [max] over seeds; est = estimation error max while hidden (m), form = extra formation error max (m)
+
+A2   f2 tau  typ ( 0.81 s) n=5: est 0.202 [0.269]  form 0.054 [0.238]
+A2   f3 tau  typ ( 0.81 s) n=5: est 0.194 [0.248]  form 0.061 [0.216]
+A5   f2 tau  typ ( 0.81 s) n=5: est 0.248 [0.298]  form 0.278 [0.521]
+A5   f3 tau  typ ( 0.81 s) n=5: est 0.255 [0.317]  form 0.314 [0.734]
+B1T  f2 tau  typ ( 0.81 s) n=5: est 0.210 [0.279]  form 0.171 [0.268]
+B1T  f3 tau  typ ( 0.81 s) n=5: est 0.192 [0.238]  form 0.236 [0.386]
+B2T  f2 tau  typ ( 0.81 s) n=5: est 0.244 [0.272]  form 0.396 [0.422]
+B2T  f3 tau  typ ( 0.81 s) n=5: est 0.271 [0.292]  form 0.617 [0.654]

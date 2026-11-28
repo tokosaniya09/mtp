@@ -12,3 +12,8 @@ papers/*.pdf
 # Local presentation outputs (contain crops of the copyrighted paper / large GIFs)
 results/comparison/
 results/animations/
+
+# Phase 3 sweep raw outputs (regenerable; summaries are tracked)
+results/phase3/**/jobs/
+results/*.log
+results/*.err
