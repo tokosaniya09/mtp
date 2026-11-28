@@ -1,0 +1,26 @@
+stiff-controller comparison (D60): zeta 0.5 m/s^2; median [max] over seeds; always = formation error max with the leader always visible (m); est / vel = estimation error max while hidden (m, m/s); extra = extra formation error max (m); body = body rate RMS while hidden (rad/s); mu_max (N); statistics over the runs that did not diverge (DIVERGED k = formation lost in k seeds)
+
+A2 f2 paper ours    n=5: always 1.255  est 0.275 [0.296]  vel 0.377  extra 0.023 [0.424]  body 0.0603  mu_max 0.61
+A2 f2 paper predict n=5: always 1.255  est 0.834 [1.125]  vel 0.712  extra 0.326 [0.927]  body 0.0108  mu_max 0.83
+A2 f2 paper frozen  n=5: always 1.255  est 1.093 [1.231]  vel 0.636  extra 0.174 [0.366]  body 0.0014  mu_max 0.75
+A2 f2 stiff ours    n=5: always 0.680  est 0.259 [0.304]  vel 0.390  extra 0.064 [0.406]  body 0.2170  mu_max 0.91
+A2 f2 stiff predict n=5: always 0.680  est 0.834 [1.125]  vel 0.712  extra 0.384 [0.959]  body 0.0237  mu_max 1.61
+A2 f2 stiff frozen  n=5: always 0.680  est 0.637 [0.660]  vel 0.546  extra 0.131 [0.173]  body 0.0013  mu_max 1.22
+A2 f3 paper ours    n=5: always 1.208  est 0.282 [0.290]  vel 0.369  extra 0.085 [0.436]  body 0.0425  mu_max 0.97
+A2 f3 paper predict n=5: always 1.208  est 0.646 [0.825]  vel 0.611  extra 0.173 [0.655]  body 0.0080  mu_max 1.14
+A2 f3 paper frozen  n=5: always 1.208  est 0.996 [1.077]  vel 0.643  extra 0.178 [0.288]  body 0.0012  mu_max 0.98
+A2 f3 stiff ours    n=5: always 0.414  est 0.269 [0.309]  vel 0.376  extra 0.176 [0.470]  body 0.1407  mu_max 1.78
+A2 f3 stiff predict n=5: always 0.414  est 0.646 [0.825]  vel 0.611  extra 0.409 [0.743]  body 0.0183  mu_max 2.62
+A2 f3 stiff frozen  n=5: always 0.414  est 0.450 [0.567]  vel 0.540  extra 0.169 [0.205]  body 0.0012  mu_max 2.27
+A5 f2 paper ours    n=5: always 1.255  est 0.338 [0.403]  vel 0.517  extra 0.384 [0.835]  body 0.0643  mu_max 0.64
+A5 f2 paper predict n=5 DIVERGED 1: always 1.185  est 3.483 [4.664]  vel 0.962  extra 2.373 [3.553]  body 0.0055  mu_max 1.77
+A5 f2 paper frozen  n=5 DIVERGED 2: always 1.115  est 3.574 [4.514]  vel 1.823  extra 3.002 [3.139]  body 0.0009  mu_max 1.62
+A5 f2 stiff ours    n=5: always 0.680  est 0.326 [0.376]  vel 0.517  extra 0.373 [0.773]  body 0.2303  mu_max 1.11
+A5 f2 stiff predict n=5: always 0.680  est 3.571 [5.207]  vel 0.989  extra 2.853 [4.910]  body 0.0152  mu_max 4.22
+A5 f2 stiff frozen  n=5: always 0.680  est 3.913 [4.478]  vel 1.935  extra 3.621 [4.852]  body 0.0012  mu_max 4.47
+A5 f3 paper ours    n=5: always 1.208  est 0.349 [0.420]  vel 0.510  extra 0.483 [1.293]  body 0.0454  mu_max 1.20
+A5 f3 paper predict n=5: always 1.208  est 3.259 [4.461]  vel 0.928  extra 2.118 [3.928]  body 0.0054  mu_max 2.57
+A5 f3 paper frozen  n=5 DIVERGED 2: always 1.120  est 3.330 [3.964]  vel 1.649  extra 2.394 [2.486]  body 0.0008  mu_max 2.05
+A5 f3 stiff ours    n=5: always 0.414  est 0.346 [0.399]  vel 0.503  extra 0.704 [1.322]  body 0.1529  mu_max 2.00
+A5 f3 stiff predict n=5: always 0.414  est 3.259 [4.461]  vel 0.928  extra 2.847 [4.405]  body 0.0112  mu_max 4.90
+A5 f3 stiff frozen  n=5: always 0.414  est 3.580 [4.030]  vel 1.892  extra 3.635 [5.044]  body 0.0011  mu_max 4.99

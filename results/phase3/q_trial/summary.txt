@@ -1,0 +1,21 @@
+Q trial (D50 (b)): outer loop retrained with Alg. 3, Q = q I6, R = 8 I3; flights: zeta_fly = 0.5 m/s^2, seed 0, T = 40.0 s, scenario A 5 s gaps for 'ours'
+
+training and small-signal lag (gains averaged over the 3 axes; lag_acc m per m/s^2, lag_vel m per m/s):
+f2 q    10: converged True (4 it)  k_e 1.119 (LQR 1.118)  k_v 1.403 (LQR 1.406)  max rel. err 0.3%  lag_acc 4.65  lag_vel 5.02
+f2 q    40: converged True (6 it)  k_e 2.234 (LQR 2.236)  k_v 2.516 (LQR 2.540)  max rel. err 0.9%  lag_acc 2.33  lag_vel 4.51
+f2 q   160: converged True (10 it)  k_e 4.541 (LQR 4.472)  k_v 4.813 (LQR 4.786)  max rel. err 2.9%  lag_acc 1.15  lag_vel 4.24
+f2 q   640: converged True (11 it)  k_e 10.708 (LQR 8.944)  k_v 11.410 (LQR 9.264)  max rel. err 33.0%  lag_acc 0.49  lag_vel 4.26
+f3 q    10: converged True (4 it)  k_e 1.118 (LQR 1.118)  k_v 1.537 (LQR 1.539)  max rel. err 0.2%  lag_acc 7.16  lag_vel 5.50
+f3 q    40: converged True (6 it)  k_e 2.232 (LQR 2.236)  k_v 2.670 (LQR 2.690)  max rel. err 0.8%  lag_acc 3.58  lag_vel 4.78
+f3 q   160: converged True (9 it)  k_e 4.509 (LQR 4.472)  k_v 4.863 (LQR 4.947)  max rel. err 2.5%  lag_acc 1.77  lag_vel 4.31
+f3 q   640: converged True (11 it)  k_e 10.429 (LQR 8.944)  k_v 10.377 (LQR 9.431)  max rel. err 24.3%  lag_acc 0.77  lag_vel 3.98
+
+flights (form = formation error m; extra = ours minus always; sat = fraction of steps with |mu_k| >= 0.9 beta; body rate RMS rad/s):
+f2 q    10: always form max 1.115 rms 0.684  |  ours est max 0.333 vel max 0.422 extra form max 0.384  |  sat always 0.000 ours 0.000 (mu max 0.46 N)  |  body rate always 0.0105 ours hidden 0.0633  mu rate ours hidden 1.49
+f2 q    40: always form max 0.809 rms 0.457  |  ours est max 0.333 vel max 0.424 extra form max 0.361  |  sat always 0.000 ours 0.000 (mu max 0.63 N)  |  body rate always 0.0111 ours hidden 0.1161  mu rate ours hidden 2.77
+f2 q   160: always form max 0.618 rms 0.330  |  ours est max 0.334 vel max 0.426 extra form max 0.365  |  sat always 0.000 ours 0.000 (mu max 0.95 N)  |  body rate always 0.0112 ours hidden 0.2269  mu rate ours hidden 5.41
+f2 q   640: always form max 0.503 rms 0.258  |  ours est max 0.336 vel max 0.428 extra form max 0.381  |  sat always 0.000 ours 0.000 (mu max 1.33 N)  |  body rate always 0.0111 ours hidden 0.5213  mu rate ours hidden 12.63
+f3 q    10: always form max 0.999 rms 0.701  |  ours est max 0.349 vel max 0.417 extra form max 0.692  |  sat always 0.000 ours 0.000 (mu max 0.63 N)  |  body rate always 0.0093 ours hidden 0.0452  mu rate ours hidden 1.56
+f3 q    40: always form max 0.578 rms 0.398  |  ours est max 0.346 vel max 0.417 extra form max 0.693  |  sat always 0.000 ours 0.000 (mu max 0.90 N)  |  body rate always 0.0107 ours hidden 0.0792  mu rate ours hidden 2.83
+f3 q   160: always form max 0.328 rms 0.222  |  ours est max 0.346 vel max 0.418 extra form max 0.695  |  sat always 0.000 ours 0.000 (mu max 1.26 N)  |  body rate always 0.0113 ours hidden 0.1478  mu rate ours hidden 5.41
+f3 q   640: always form max 0.168 rms 0.117  |  ours est max 0.347 vel max 0.419 extra form max 0.705  |  sat always 0.000 ours 0.000 (mu max 1.91 N)  |  body rate always 0.0119 ours hidden 0.3153  mu rate ours hidden 11.72

@@ -62,7 +62,7 @@ INK, MUTED, GRID, SHADE = "#2b2b2a", "#6b6a64", "#e6e5e0", "#f0efec"
 
 def build(args, method, case, fol, scen=None):
     lo_po = build_problem(case, fol)
-    wo = np.load(ROOT / "results" / "phase1_5" / f"weights_f{fol.id}.npz")
+    wo = np.load(getattr(args, "outer_weights", None) or ROOT / "results" / "phase1_5" / f"weights_f{fol.id}.npz")
     pi_ = build_inner_problem(fol, case.learning_inner.critic_degrees, case.learning_inner.actor_degrees)
     wi = np.load(ROOT / "results" / "phase1_6" / "weights_att_A.npz")
     ctrl = CascadeController(lambda d: policy(lo_po, wo["W_a"], d), lambda xe: policy(pi_, wi["W_a"], xe),
@@ -219,10 +219,12 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--bias-deg", type=float, default=5.0)
     ap.add_argument("--design-angle-deg", type=float, default=5.0, help="direction accuracy assumed by the worst-case tau_c rule")
     ap.add_argument("--uwb-hz", type=float, default=20.0)
-    ap.add_argument("--omega", type=float, default=1.0)
+    ap.add_argument("--omega", type=float, default=1.5, help="stage-2 gain, 1/s (D58)")
     ap.add_argument("--tau-rule", choices=("typical", "worst"), default="typical",
                     help="switch-time rule: typical = (N2.8) (D55), worst = (N2.6)")
     ap.add_argument("--tau-c", type=float, default=None, help="override the switch time (s); default from --tau-rule")
+    ap.add_argument("--outer-weights", default=None,
+                    help="outer-loop weights .npz (default: the paper controller, results/phase1_5; D60 stiff: q_trial)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
     return ap

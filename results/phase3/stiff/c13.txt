@@ -1,0 +1,25 @@
+Check C13 redone for the stiff controller (D60): per axis, axis-1 networks, regional invariant set of the learned critic
+q 10 (paper)  f2 zeta 0.2: no estimate error: bounded (regional); ultimate formation error per axis <= 1.00 m, rel. velocity <= 0.44 m/s; region of attraction ~10.1 m
+q 10 (paper)  f2 zeta 0.2: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 3.92 m, rel. velocity <= 1.80 m/s; region of attraction ~10.1 m
+q 10 (paper)  f2 zeta 0.2: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.69 m, 0.62 m/s): bounded (regional); ultimate formation error per axis <= 5.24 m, rel. velocity <= 2.40 m/s; region of attraction ~10.1 m
+q 10 (paper)  f2 zeta 0.5: no estimate error: bounded (regional); ultimate formation error per axis <= 2.60 m, rel. velocity <= 1.20 m/s; region of attraction ~10.1 m
+q 10 (paper)  f2 zeta 0.5: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 5.52 m, rel. velocity <= 2.52 m/s; region of attraction ~10.1 m
+q 10 (paper)  f2 zeta 0.5: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.82 m, 0.76 m/s): bounded (regional); ultimate formation error per axis <= 7.84 m, rel. velocity <= 3.56 m/s; region of attraction ~10.1 m
+q 10 (paper)  f3 zeta 0.2: no estimate error: bounded (regional); ultimate formation error per axis <= 1.64 m, rel. velocity <= 0.60 m/s; region of attraction ~9.5 m
+q 10 (paper)  f3 zeta 0.2: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 4.96 m, rel. velocity <= 1.84 m/s; region of attraction ~9.5 m
+q 10 (paper)  f3 zeta 0.2: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.69 m, 0.62 m/s): bounded (regional); ultimate formation error per axis <= 6.44 m, rel. velocity <= 2.36 m/s; region of attraction ~9.5 m
+q 10 (paper)  f3 zeta 0.5: no estimate error: bounded (regional); ultimate formation error per axis <= 4.24 m, rel. velocity <= 1.56 m/s; region of attraction ~9.5 m
+q 10 (paper)  f3 zeta 0.5: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 7.60 m, rel. velocity <= 2.80 m/s; region of attraction ~9.5 m
+q 10 (paper)  f3 zeta 0.5: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.82 m, 0.76 m/s): NOT certified; ultimate formation error per axis <= 10.20 m, rel. velocity <= 3.72 m/s; region of attraction ~9.5 m
+q 160 (stiff) f2 zeta 0.2: no estimate error: bounded (regional); ultimate formation error per axis <= 0.20 m, rel. velocity <= 0.16 m/s; region of attraction ~11.2 m
+q 160 (stiff) f2 zeta 0.2: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 2.52 m, rel. velocity <= 2.12 m/s; region of attraction ~11.2 m
+q 160 (stiff) f2 zeta 0.2: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.69 m, 0.62 m/s): bounded (regional); ultimate formation error per axis <= 3.64 m, rel. velocity <= 2.88 m/s; region of attraction ~11.2 m
+q 160 (stiff) f2 zeta 0.5: no estimate error: bounded (regional); ultimate formation error per axis <= 0.56 m, rel. velocity <= 0.48 m/s; region of attraction ~11.2 m
+q 160 (stiff) f2 zeta 0.5: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 2.88 m, rel. velocity <= 2.36 m/s; region of attraction ~11.2 m
+q 160 (stiff) f2 zeta 0.5: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.82 m, 0.76 m/s): bounded (regional); ultimate formation error per axis <= 4.80 m, rel. velocity <= 3.60 m/s; region of attraction ~11.2 m
+q 160 (stiff) f3 zeta 0.2: no estimate error: bounded (regional); ultimate formation error per axis <= 0.32 m, rel. velocity <= 0.24 m/s; region of attraction ~11.0 m
+q 160 (stiff) f3 zeta 0.2: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 2.72 m, rel. velocity <= 1.88 m/s; region of attraction ~11.0 m
+q 160 (stiff) f3 zeta 0.2: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.69 m, 0.62 m/s): bounded (regional); ultimate formation error per axis <= 3.84 m, rel. velocity <= 2.52 m/s; region of attraction ~11.0 m
+q 160 (stiff) f3 zeta 0.5: no estimate error: bounded (regional); ultimate formation error per axis <= 0.88 m, rel. velocity <= 0.64 m/s; region of attraction ~11.0 m
+q 160 (stiff) f3 zeta 0.5: measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial): bounded (regional); ultimate formation error per axis <= 3.32 m, rel. velocity <= 2.20 m/s; region of attraction ~11.0 m
+q 160 (stiff) f3 zeta 0.5: (N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = (0.82 m, 0.76 m/s): bounded (regional); ultimate formation error per axis <= 5.32 m, rel. velocity <= 3.28 m/s; region of attraction ~11.0 m
