@@ -109,3 +109,26 @@ def test_ours_adds_little_formation_error_over_full_visibility(gap_runs):
     # mostly the velocity estimate (<= 0.3 m/s in the gap) times the soft controller's ~5 m per m/s (note 3 §3.3).
     assert extra["two_stage"] < 0.7
     assert extra["two_stage"] < 0.5 * min(extra["predict"], extra["frozen"])
+
+
+def test_recorded_rates_and_commands_and_smoothness(gap_runs, case, fol):
+    # D57: body rates (state slice), thrust and torque commands are recorded; smoothness metrics over the gap
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_phase2 import smoothness
+
+    ours, ref = gap_runs["two_stage"], gap_runs["always_visible"]
+    K = len(ours.t) - 1
+    assert ours.omega_b.shape == (K + 1, 3) and ours.u.shape == (K, 3) and ours.f_T.shape == (K,)
+    np.testing.assert_allclose(ours.omega_b[0], 0.0, atol=1e-12)              # x0 starts at rest
+    assert np.all(ours.f_T > 0.5 * fol.mass * case.g)                         # roughly hover thrust
+    hidden = ~ours.visible
+    m = smoothness(ours, ref, hidden)
+    assert set(m) == {f"{k}{s}" for k in ("mu_rate_rms_hidden", "body_rate_rms_hidden", "torque_rms_hidden")
+                      for s in ("", "_ref")}
+    assert all(np.isfinite(v) and v >= 0.0 for v in m.values())
+    same = smoothness(ref, ref, hidden)                                       # same run -> identical columns
+    for k in ("mu_rate_rms_hidden", "body_rate_rms_hidden", "torque_rms_hidden"):
+        assert same[k] == same[k + "_ref"]
+    print({k: round(v, 5) for k, v in m.items()})

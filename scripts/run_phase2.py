@@ -112,7 +112,26 @@ def summarise(tr, ref, clearance=None):
         row["extra_form_rms"] = row["form_rms"] - float(np.sqrt(np.mean(ref.formation_error ** 2)))
     if clearance is not None:
         row["min_clearance"] = float(clearance.min())
+    row.update(smoothness(tr, ref, hidden))
     return row
+
+
+def smoothness(tr, ref, hidden):
+    """[Eng] D57: command and attitude smoothness over the hidden steps, for tr and for ref over the same window.
+    mu_rate: RMS ||d mu/dt|| (N/s, outer-loop command); body_rate: RMS ||omega_b|| (rad/s); torque: RMS ||u|| (N m)."""
+    out = {}
+    if tr.omega_b is None or not hidden.any():
+        return out
+    h = tr.t[1] - tr.t[0]
+    steps = hidden[:-1]                                            # step k starts at t_k
+    for name, run in (("", tr), ("_ref", ref)):
+        if run is None or run.omega_b is None:
+            continue
+        mu_rate = np.linalg.norm(np.diff(run.mu, axis=0), axis=1) / h          # (K-1,), step k -> k+1
+        out[f"mu_rate_rms_hidden{name}"] = float(np.sqrt(np.mean(mu_rate[steps[:-1]] ** 2)))
+        out[f"body_rate_rms_hidden{name}"] = float(np.sqrt(np.mean(np.sum(run.omega_b[hidden] ** 2, axis=1))))
+        out[f"torque_rms_hidden{name}"] = float(np.sqrt(np.mean(np.sum(run.u[steps] ** 2, axis=1))))
+    return out
 
 
 def _style(ax):
