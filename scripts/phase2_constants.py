@@ -4,7 +4,9 @@
 two-stage hidden estimator and the learned outer-loop controller all act per axis; see note 3 §1).
 
 Run:  .\\.venv\\Scripts\\python.exe scripts\\phase2_constants.py
-Writes results/phase2_constants/constants.txt
+Writes results/phase2_constants/constants.txt and results/phase3/stiff/c13.txt (check C13 for the paper and the
+stiff controller, D60; needs results/phase3/q_trial from scripts/q_trial.py).
+E30 (2026-11-30): stage-2 velocity bound B_v = 2 zeta/omega + 0.736 omega w_bar (note 2 had 0.736 zeta/omega).
 """
 
 from __future__ import annotations
@@ -15,6 +17,9 @@ from pathlib import Path
 
 import numpy as np
 from scipy.linalg import expm
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from vsfc.hidden_estimator import ball_bounds  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "phase2_constants"
@@ -127,7 +132,7 @@ def overshoot(A, T=20.0, n=4001):
 
 def hidden_constants(omega, zeta, theta_deg):
     wbar = DIST * np.deg2rad(theta_deg) + NU_BAR
-    Br, Bv = zeta / omega ** 2 + 1.2707 * wbar, 0.7358 * (zeta / omega + omega * wbar)
+    Br, Bv = ball_bounds(omega, zeta, wbar)             # (N2.5), corrected (E30)
     tau_c = np.sqrt(2 * Br / zeta)
     Phi1 = np.array([[1.0, tau_c / X_STAR], [0.0, 1.0]])
     p1 = np.linalg.norm(Phi1, 2)
@@ -163,8 +168,8 @@ def constants(p):
 
 # ---- check C13: invariant level set of the learned critic under estimate error (note 3 §3) ---------------
 
-def load_axis_networks(j):
-    d = np.load(ROOT / "results" / "phase1_5" / f"weights_f{j}.npz")
+def load_axis_networks(j, weights=None):
+    d = np.load(weights or ROOT / "results" / "phase1_5" / f"weights_f{j}.npz")
     return d["w_c"][:8], d["W_a"][0]          # axis 1 (axes 2, 3 have nearly the same weights)
 
 
@@ -180,8 +185,8 @@ def xi(Wa, e, v):
     return Wa[0]*e + Wa[1]*v + Wa[2]*e**3 + Wa[3]*e**2*v + Wa[4]*e*v**2 + Wa[5]*v**3
 
 
-def c13_bound(j, E_bar, V_bar, zeta, e_max=3.0, v_max=12.0, n=601, nd=5):
-    f = FOLLOWERS[j]; w, Wa = load_axis_networks(j); gain = f["beta"] / f["mass"]
+def c13_bound(j, E_bar, V_bar, zeta, e_max=3.0, v_max=12.0, n=601, nd=5, weights=None):
+    f = FOLLOWERS[j]; w, Wa = load_axis_networks(j, weights); gain = f["beta"] / f["mass"]
     e, v = np.meshgrid(np.linspace(-e_max, e_max, n), np.linspace(-v_max, v_max, n), indexing="ij")
     V, Ve, Vv = V_and_grad(w, e, v)
     worst = np.full(e.shape, -np.inf)
@@ -210,10 +215,11 @@ def check_c13(p):
       "cannot leave, per axis ==")
     p("   disturbances: |e_tilde| <= E (feature units; position error = 4 E m), |v_tilde| <= V (m/s), "
       "|leader acc| <= zeta")
+    def hidden_case(theta_deg, omega):                   # note 2 table, zeta 1 (E30: B_v corrected)
+        Br, Bv = ball_bounds(omega, 1.0, 4.0 * np.deg2rad(theta_deg) + NU_BAR)   # |r| = 4 m as in note 2's table
+        return f"hidden {theta_deg:.0f} deg, omega {omega:.0f} ({Br:.2f} m, {Bv:.2f} m/s)", Br / X_STAR, Bv
     cases = [("no estimate error", 0.0, 0.0), ("visible, v error 0.8", 0.0, 0.8),
-             ("hidden 5 deg, omega 2 (0.82 m, 1.03 m/s)", 0.82 / X_STAR, 1.03),
-             ("hidden 15 deg, omega 1 (2.46 m, 1.58 m/s)", 2.46 / X_STAR, 1.58),
-             ("hidden 15 deg, omega 2 (1.71 m, 2.06 m/s)", 1.71 / X_STAR, 2.06)]
+             hidden_case(5, 2), hidden_case(15, 1), hidden_case(15, 2)]
     for j in FOLLOWERS:
         for zeta in (0.1, 0.5, 1.0):
             for name, Eb, Vb in cases:
@@ -230,6 +236,29 @@ def check_c13(p):
           f"(w_e = {Wa[0]:.4f}, beta/m = {f['beta'] / f['mass']:.2f} m/s^2)")
 
 
+def check_c13_d60(p):
+    """Check C13 for the paper (q 10) and stiff (q 160) controllers, D60; worst-case ball from (N2.5) with the E30
+    correction, omega 1.5 (D58), 5 deg direction error at |Delta| = sqrt(18) m."""
+    p("Check C13 redone for the stiff controller (D60): per axis, axis-1 networks, regional invariant set of the "
+      "learned critic; (N2.5) ball with B_v corrected (E30, 2026-11-30)")
+    omega, wbar = 1.5, DIST * np.deg2rad(5.0) + NU_BAR
+    for q, label in ((10, "q 10 (paper) "), (160, "q 160 (stiff)")):
+        for j in FOLLOWERS:
+            weights = ROOT / "results" / "phase3" / "q_trial" / f"weights_f{j}_q{q}.npz"
+            for zeta in (0.2, 0.5):
+                Br, Bv = ball_bounds(omega, zeta, wbar)
+                cases = [("no estimate error", 0.0, 0.0),
+                         ("measured hidden errors, zeta 0.5 (0.35 m, 0.45 m/s; q trial)", 0.35 / X_STAR, 0.45),
+                         (f"(N2.5) worst-case ball, omega 1.5, 5 deg (B_r, B_v) = ({Br:.2f} m, {Bv:.2f} m/s)",
+                          Br / X_STAR, Bv)]
+                for name, Eb, Vb in cases:
+                    r = c13_bound(j, Eb, Vb, zeta, weights=weights)
+                    status = "bounded (regional)" if r["ok"] else "NOT certified"
+                    p(f"{label} f{j} zeta {zeta}: {name}: {status}; ultimate formation error per axis <= "
+                      f"{X_STAR * r['e_bound']:.2f} m, rel. velocity <= {r['v_bound']:.2f} m/s; "
+                      f"region of attraction ~{X_STAR * r['roa_e']:.1f} m")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     buf = io.StringIO()
@@ -239,6 +268,13 @@ def main():
 
     example_lemma1(p); example_two_stage(p); example_bias(p); constants(p); check_c13(p)
     (OUT / "constants.txt").write_text(buf.getvalue(), encoding="utf-8")
+    buf2 = io.StringIO()
+
+    def p2(s=""):
+        print(s); buf2.write(s + "\n")
+
+    check_c13_d60(p2)
+    (ROOT / "results" / "phase3" / "stiff" / "c13.txt").write_text(buf2.getvalue(), encoding="utf-8")
     return 0
 
 

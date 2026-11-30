@@ -32,7 +32,7 @@ visible); base paper's controller (D50 (a)) unless stated.
 |---|---|---|---|---|---|
 | C1 | The learned controller is soft: steady lag per m/s^2 of leader acceleration, with exact estimates | 4.65 m (f2), 7.16 m (f3) | `results/phase2_constants/constants.txt`; `results/phase3/q_trial/summary.txt` (q = 10 row) | `scripts\phase2_constants.py` | D49 |
 | C2 | Lag per m/s of velocity-estimate error | ~5.0 m (f2), 5.5 m (f3) | `results/phase3/q_trial/summary.txt` | `scripts\q_trial.py` | D59 |
-| C3 | Check C13: formation stays bounded (regional), region of attraction ~9.5-10 m; not certified for f3 at zeta 0.5 with the (N2.5) worst-case estimate ball | see file | `results/phase3/stiff/c13.txt` | inline in the D60 work; to be folded into `scripts\phase2_constants.py` | D49, D60 |
+| C3 | Check C13: formation stays bounded (regional), region of attraction ~9.5-10 m; with the (N2.5) worst-case estimate ball (B_v corrected, E30) the paper controller is not certified at zeta 0.5 (f2 and f3) | see file | `results/phase3/stiff/c13.txt` | `scripts\phase2_constants.py` (`check_c13_d60`) | D49, D60, E30 |
 
 ## 3. Method components [Ours] (Phase 2)
 
@@ -70,7 +70,15 @@ visible); base paper's controller (D50 (a)) unless stated.
 | K5 | **The gap-induced formation error is set by the velocity estimate, not by stiffness** | extra formation max A5 ours f2 0.38 (paper) / 0.37 m (stiff), f3 0.48 / 0.70 m; always-visible 1.26 / 0.68 m (f2) | same | same | D59, D60 |
 | K6 | Stiffness costs smoothness | body rate RMS while hidden 0.04-0.06 (paper) vs 0.14-0.23 rad/s (stiff) | same | same | D60 |
 | K7 | In 2 s gaps frozen comes close to ours in formation error, though its estimate is worse | A2 f3 stiff: extra 0.17 (frozen) vs 0.18 m (ours); est. 0.45 vs 0.27 m | same | same | D60 |
-| K8 | C13 certified for q = 160 in every case tested, incl. the worst-case ball at zeta 0.5 | ultimate bound per axis 0.56-0.88 m with exact estimates at zeta 0.5 (paper: 2.6-4.2 m) | `results/phase3/stiff/c13.txt` | see C3 | D60 |
+| K8 | C13 certified for q = 160 in every case tested, incl. the worst-case ball at zeta 0.5 (rechecked with B_v corrected, E30) | ultimate bound per axis 0.56-0.88 m with exact estimates at zeta 0.5 (paper: 2.6-4.2 m); with the worst-case ball 6.84-7.68 m at zeta 0.5 (was 4.80-5.32 m before E30) | `results/phase3/stiff/c13.txt` | see C3 | D60, E30 |
+
+## 6b. Velocity-error diagnostic (Phase 3; A5, zeta 0.5, paper controller, omega 1.5, tau_c held 0.57 s)
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| V1 | **The leader's acceleration, not UWB noise, sets the gap-induced formation error** (~85-95 %) | extra formation max f2 / f3: default 0.38 / 0.48 m, no UWB noise 0.33 / 0.46, zeta 0.02 0.07 / 0.08, neither 0.005 / 0.018 | `results/phase3/vel_diag/summary.txt` | `scripts\vel_diagnostic.py --workers 7` | D61 |
+| V2 | UWB noise mostly affects the position estimate; velocity error inherited from the visible period is small | est. max 0.34 -> 0.16 m without noise; velocity error at gap start 0.13 (f2) / 0.02 (f3) m/s | same | same | D61 |
+| V3 | The follower IMU is already used exactly (true thrust vector), so it is not a source of the velocity error | - | `src/vsfc/hidden_estimator.py` | - | D61 |
 
 ## 7. Limitations to state (from the record)
 

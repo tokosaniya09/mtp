@@ -7,6 +7,9 @@ writes per-run .npz, a summary table and a diagnostic figure.
 
 Methods: ours (two-stage + bias calibration), no_calib, predict (camera-only prediction), frozen (estimate held),
 always (ours with full visibility: the reference for the extra formation error, D50).
+Option C1 (D63, maths note 4): ours_c1 / no_calib_c1 = leader-acceleration filter while visible (N4.1) and the
+acceleration-aware hidden estimator (N4.2)-(N4.3); settings --omega-a, --fade, --omega-v, --jerk. 'ours' is the
+note 2 estimator (constant-velocity leader while hidden) until C1 is final.
 
 Run (PowerShell), one follower per process, in the background for long runs:
     .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --follower 2 --out gap5_f2
@@ -40,7 +43,9 @@ from train_outer_loop import build_problem                    # noqa: E402
 from vsfc.config import load_case_study                       # noqa: E402
 from vsfc.controllers.cascade import CascadeController        # noqa: E402
 from vsfc.controllers.thrust_mapping import ReferenceGenerator  # noqa: E402
-from vsfc.hidden_estimator import TwoStageHiddenEstimator, switch_time, switch_time_typical  # noqa: E402
+from vsfc.acceleration_filter import AccelerationFilter       # noqa: E402
+from vsfc.hidden_estimator import (AccelHiddenEstimator, TwoStageHiddenEstimator, switch_time,  # noqa: E402
+                                   switch_time_jerk, switch_time_typical)
 from vsfc.observer import AdaptiveVelocityObserver            # noqa: E402
 from vsfc.rl.offpolicy_irl import policy                      # noqa: E402
 from vsfc.sim.cascade import CascadeSystem                    # noqa: E402
@@ -53,10 +58,15 @@ from vsfc.switched_estimator import SwitchedEstimator         # noqa: E402
 from vsfc.uwb import UWBSensor                                # noqa: E402
 
 METHODS = {"ours": ("two_stage", True), "no_calib": ("two_stage", False), "predict": ("predict", True),
-           "frozen": ("frozen", True), "always": ("two_stage", True)}
+           "frozen": ("frozen", True), "always": ("two_stage", True),
+           "ours_c1": ("two_stage", True), "no_calib_c1": ("two_stage", False)}
+C1_METHODS = ("ours_c1", "no_calib_c1")
 # validated categorical slots 1-5 (light), dataviz palette; colour follows the method, never its rank
-COLORS = {"ours": "#2a78d6", "no_calib": "#eb6834", "predict": "#1baf7a", "frozen": "#eda100", "always": "#e87ba4"}
-STYLES = {"ours": "-", "no_calib": "--", "predict": "-.", "frozen": ":", "always": (0, (1, 1))}
+# (C1 variants share their parent's colour with a distinct dash; diagnostic figures only)
+COLORS = {"ours": "#2a78d6", "no_calib": "#eb6834", "predict": "#1baf7a", "frozen": "#eda100", "always": "#e87ba4",
+          "ours_c1": "#2a78d6", "no_calib_c1": "#eb6834"}
+STYLES = {"ours": "-", "no_calib": "--", "predict": "-.", "frozen": ":", "always": (0, (1, 1)),
+          "ours_c1": (0, (6, 2)), "no_calib_c1": (0, (2, 2, 6, 2))}
 INK, MUTED, GRID, SHADE = "#2b2b2a", "#6b6a64", "#e6e5e0", "#f0efec"
 
 
@@ -68,6 +78,8 @@ def build(args, method, case, fol, scen=None):
     ctrl = CascadeController(lambda d: policy(lo_po, wo["W_a"], d), lambda xe: policy(pi_, wi["W_a"], xe),
                              ReferenceGenerator.from_case_study(case, fol, dt=args.h))
     tau_c = getattr(args, "tau_c", None)
+    if method in C1_METHODS:
+        return (ctrl, *_build_c1(args, method, case, fol, scen, tau_c))
     if tau_c is None and getattr(args, "tau_rule", "typical") == "worst":           # (N2.6), worst case
         w_bar = np.linalg.norm(fol.delta) * np.deg2rad(args.design_angle_deg) + args.range_sigma
         tau_c = switch_time(args.omega, args.zeta, w_bar)
@@ -78,6 +90,31 @@ def build(args, method, case, fol, scen=None):
     mode, calib = METHODS[method]
     est = SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
                             hidden_mode=mode, calibrate=calib)
+    return (ctrl, est, *_sensors(args, method, scen), hid.tau_c)
+
+
+def _uwb_sigma_w(args, fol) -> float:
+    """Per-axis UWB position noise (m), as in (N2.8) (D55)."""
+    return max(np.linalg.norm(fol.delta) * np.deg2rad(args.dir_sigma_deg) / np.sqrt(2.0), args.range_sigma)
+
+
+def _build_c1(args, method, case, fol, scen, tau_c):
+    """C1 (D63, maths note 4): (N4.1) filter + (N4.2)-(N4.3) hidden estimator. tau_c from the jerk rule (note 4 §5,
+    K-f) with design jerk J = --jerk, default zeta x 1 rad/s [Eng], unless --tau-c is given."""
+    if tau_c is None:
+        J = args.jerk if getattr(args, "jerk", None) is not None else args.zeta * 1.0
+        tau_c = switch_time_jerk(args.omega, args.omega_a, J, _uwb_sigma_w(args, fol), 1.0 / args.uwb_hz)
+    hid = AccelHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=args.omega, omega_a=args.omega_a,
+                               lam=args.fade, tau_c=tau_c)
+    filt = AccelerationFilter(fol.x_star, fol.mass, case.g, omega_v=args.omega_v)
+    mode, calib = METHODS[method]
+    est = SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
+                            hidden_mode=mode, calibrate=calib, accel_filter=filt)
+    return (est, *_sensors(args, method, scen), hid.tau_c)
+
+
+def _sensors(args, method, scen):
+    """(UWB sensor, visibility model) for a run."""
     uwb = UWBSensor(range_sigma=args.range_sigma, dir_sigma=np.deg2rad(args.dir_sigma_deg),
                     bias=np.deg2rad([0.0, 0.0, args.bias_deg]), rate_hz=args.uwb_hz, seed=args.seed + 1000,
                     nlos_range_bias=args.nlos_range_bias, nlos_dir_sigma=np.deg2rad(args.nlos_dir_sigma_deg))
@@ -87,7 +124,7 @@ def build(args, method, case, fol, scen=None):
         vis = GapSchedule(args.t_first, args.t_hidden, args.t_visible, args.n_gaps)
     else:
         vis = GeometricVisibility(scen.world, np.deg2rad(args.fov_h_deg), np.deg2rad(args.fov_v_deg), MARKER_RADIUS)
-    return ctrl, est, uwb, vis, hid.tau_c
+    return uwb, vis
 
 
 def follower_positions(system, tr):
@@ -223,6 +260,11 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tau-rule", choices=("typical", "worst"), default="typical",
                     help="switch-time rule: typical = (N2.8) (D55), worst = (N2.6)")
     ap.add_argument("--tau-c", type=float, default=None, help="override the switch time (s); default from --tau-rule")
+    ap.add_argument("--omega-a", type=float, default=0.75, help="C1: stage-2 acceleration pole, 1/s (note 4 K-a)")
+    ap.add_argument("--fade", type=float, default=0.2, help="C1: stage-1 fade rate of a_hat, 1/s (note 4 K-b)")
+    ap.add_argument("--omega-v", type=float, default=2.0, help="C1: visible acceleration filter speed, 1/s [Eng]")
+    ap.add_argument("--jerk", type=float, default=None,
+                    help="C1: design jerk for the tau_c rule (note 4 K-f), m/s^3; default zeta x 1 rad/s [Eng]")
     ap.add_argument("--outer-weights", default=None,
                     help="outer-loop weights .npz (default: the paper controller, results/phase1_5; D60 stiff: q_trial)")
     ap.add_argument("--seed", type=int, default=0)

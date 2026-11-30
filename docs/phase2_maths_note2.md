@@ -17,7 +17,8 @@ were computed with a short script (same formulas; impulse-response integrals che
 4. The worst-case position error of stage 2 is about **ζ/ω² + 1.27·(d·θ̄ + ν̄)** (ω = observer speed).
    Example (15°, d = 4 m, ζ = 1 m/s², ω = 2/s): 1.7 m. With 5°: 0.8 m. The quick study's simulated maxima
    (1.2 m and 0.44 m) lie below these worst-case bounds, as they should.
-5. **The velocity estimate is the weak point**: a noisy direction gives a noisy velocity (worst case ~1–2 m/s).
+5. **The velocity estimate is the weak point**: a noisy direction gives a noisy velocity, and a turning
+   leader adds 2ζ/ω (worst case ~1.2–3 m/s; corrected 2026-11-30, E30).
    This is a real trade-off in choosing ω, and it matters for the controller.
 6. **Bias calibration** while visible has a one-line formula: bias ≈ camera direction × (average of UWB direction −
    camera direction) (cross product). It removes the constant bias; what is left is the noise.
@@ -131,14 +132,14 @@ impulse response. Computed **[Derived, checked numerically]**:
 |---|---|---|
 | $a_i\to\tilde r$ | $1/(s+\omega)^2$ | $1/\omega^2$ |
 | $w\to\tilde r$ | $(2\omega s+\omega^2)/(s+\omega)^2$ | $1.27$ (for every ω) |
-| $a_i\to\tilde v$ | $s/(s+\omega)^2$ | $0.736/\omega$ |
+| $a_i\to\tilde v$ | $(s+2\omega)/(s+\omega)^2$ | $2/\omega$ (corrected 2026-11-30, E30; was $s/(s+\omega)^2$, $0.736/\omega$) |
 | $w\to\tilde v$ | $\omega^2s/(s+\omega)^2$ | $0.736\,\omega$ |
 
 So, after the transient from the error at $\tau_c$ has decayed (rate ω),
 
 $$
 \|\tilde r\|\lesssim B_r=\frac{\zeta}{\omega^2}+1.27\,\bar w,\qquad
-\|\tilde v\|\lesssim B_v=0.736\Big(\frac{\zeta}{\omega}+\omega\,\bar w\Big),\qquad \bar w=\|r\|\theta+\bar\nu .
+\|\tilde v\|\lesssim B_v=\frac{2\zeta}{\omega}+0.736\,\omega\,\bar w,\qquad \bar w=\|r\|\theta+\bar\nu .
 \tag{N2.5}
 $$
 
@@ -148,22 +149,23 @@ $$
 
 **[Example]** $\|r\|=4$ m, $\bar\nu=0.1$ m:
 
-| θ (after correction) | ζ (m/s²) | ω (1/s) | $B_r$ (m) | $B_v$ (m/s) |
-|---|---|---|---|---|
-| 15° | 1 | 1 | 2.46 | 1.58 |
-| 15° | 1 | 2 | 1.71 | 2.06 |
-| 15° | 1 | 3 | 1.57 | 2.78 |
-| 5° | 1 | 1 | 1.57 | 1.07 |
-| 5° | 1 | 2 | 0.82 | 1.03 |
-| 5° | 1 | 3 | 0.68 | 1.24 |
-| 5° | 0.5 | 2 | 0.70 | 0.84 |
+| θ (after correction) | ζ (m/s²) | ω (1/s) | $B_r$ (m) | $B_v$ (m/s), corrected (E30) | $B_v$ as first written |
+|---|---|---|---|---|---|
+| 15° | 1 | 1 | 2.46 | 2.84 | 1.58 |
+| 15° | 1 | 2 | 1.71 | 2.69 | 2.06 |
+| 15° | 1 | 3 | 1.57 | 3.20 | 2.78 |
+| 5° | 1 | 1 | 1.57 | 2.33 | 1.07 |
+| 5° | 1 | 2 | 0.82 | 1.66 | 1.03 |
+| 5° | 1 | 3 | 0.68 | 1.66 | 1.24 |
+| 5° | 0.5 | 2 | 0.70 | 1.16 | 0.84 |
 
 What the table shows:
 - **A faster observer (larger ω) tracks a turning leader better** (ζ/ω² shrinks) but passes more noise into the
   **velocity** ($\omega\bar w$ grows). The position error can never go below $1.27\bar w$ in the worst case.
 - **The velocity estimate is the weak point.** Taking a velocity out of a noisy direction is like differentiating
-  noise. The best ω for velocity is $\sqrt{\zeta/\bar w}$ (0.93/s for 15°), giving $B_v\approx1.6$ m/s.
-  Better direction accuracy is the only real cure (5°: ~1 m/s).
+  noise. The best ω for velocity is $\sqrt{2\zeta/(0.736\bar w)}$ (1.54/s for 15°), giving $B_v\approx2.6$ m/s
+  (corrected, E30; first written as $\sqrt{\zeta/\bar w}$, 1.6 m/s). Better direction accuracy helps (5°:
+  ~1.6 m/s); the leader-acceleration term $2\zeta/\omega$ is the other half (maths note 4, option C1).
 - These are **worst cases** (noise that conspires against us at every instant). Random noise partly averages out;
   the quick study's maxima (1.19 m for 15°, 0.44 m for 5°, same distance and ζ) are below the bounds, as they
   should be.

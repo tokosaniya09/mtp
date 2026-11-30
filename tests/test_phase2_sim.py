@@ -132,3 +132,58 @@ def test_recorded_rates_and_commands_and_smoothness(gap_runs, case, fol):
     for k in ("mu_rate_rms_hidden", "body_rate_rms_hidden", "torque_rms_hidden"):
         assert same[k] == same[k + "_ref"]
     print({k: round(v, 5) for k, v in m.items()})
+
+
+# ---- option C1 (D63): acceleration filter + AccelHiddenEstimator in the closed loop ---------------------------------
+
+def estimator_c1(case, fol, hidden_mode="two_stage", omega=1.5, omega_a=0.75, lam=0.2, tau_c=1.0, omega_v=2.0):
+    from vsfc.acceleration_filter import AccelerationFilter
+    from vsfc.hidden_estimator import AccelHiddenEstimator
+    hid = AccelHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=omega, omega_a=omega_a, lam=lam,
+                               tau_c=tau_c)
+    return SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
+                             hidden_mode=hidden_mode, accel_filter=AccelerationFilter(fol.x_star, fol.mass, case.g,
+                                                                                     omega_v))
+
+
+def test_c1_needs_both_parts(case, fol):
+    hid = TwoStageHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=1.0, tau_c=1.0)
+    from vsfc.acceleration_filter import AccelerationFilter
+    with pytest.raises(ValueError):
+        SwitchedEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), hid, fol.s_star,
+                          accel_filter=AccelerationFilter(fol.x_star, fol.mass, case.g, 2.0))
+
+
+def test_c1_full_visibility_is_identical_to_note2(case, fol):
+    # while visible the C1 states (a_hat, v_bar) never feed the controller, so the closed loop is unchanged: this is
+    # what keeps the 'always' baseline runs of D62 valid
+    h, T = 1e-3, 3.0
+    leader = ManoeuvringLeader.random([2.5, -1.0, 0.0], [0.4, 0.5, 0.4], 0.2, seed=11)
+    sysm = CascadeSystem.from_case_study(case, fol, leader=leader)
+    x0 = sysm.initial_state([0.3, -0.2, 0.1], [0.2, 0.1, -0.1], [0.05, -0.1, 0.174])
+    runs = []
+    for est in (estimator(case, fol), estimator_c1(case, fol)):
+        uwb = UWBSensor(range_sigma=0.1, dir_sigma=np.deg2rad(5.0), bias=np.deg2rad([0.0, 0.0, 5.0]), seed=2)
+        runs.append(simulate_phase2(sysm, controller(case, fol, h), est, AlwaysVisible(), uwb, x0, T, h))
+    old, new = runs
+    np.testing.assert_allclose(new.e, old.e, atol=1e-12)
+    np.testing.assert_allclose(new.v_hat, old.v_hat, atol=1e-12)
+    np.testing.assert_allclose(new.mu, old.mu, atol=1e-12)
+    assert old.a_hat is None and new.a_hat.shape == (len(new.t), 3)
+    assert np.abs(new.a_hat[-1]).max() < 1.0                           # a filtered acceleration, not a blow-up
+
+
+def test_c1_gap_run(case, fol, gap_runs):
+    # same set-up as gap_runs; C1 must stay bounded through the 6 s gap and switch to stage 2 (tau_c 1 s)
+    h, T = 2e-3, 14.0
+    leader = ManoeuvringLeader.random([2.5, -1.0, 0.0], [0.4, 0.5, 0.4], 0.2, seed=11)
+    sysm = CascadeSystem.from_case_study(case, fol, leader=leader)
+    x0 = sysm.initial_state(np.zeros(3), np.zeros(3), np.zeros(3))
+    uwb = UWBSensor(range_sigma=0.1, dir_sigma=np.deg2rad(5.0), bias=np.deg2rad([0.0, 0.0, 5.0]), seed=1)
+    c1 = simulate_phase2(sysm, controller(case, fol, h), estimator_c1(case, fol), GapSchedule(5.0, 6.0, 3.0, 1),
+                         uwb, x0, T, h)
+    g = _gap(c1)
+    ours = gap_runs["two_stage"]
+    print(f"C1: est max {c1.est_pos_error[g].max():.3f} m, vel max {c1.est_vel_error[g].max():.3f} m/s; "
+          f"note 2: {ours.est_pos_error[g].max():.3f} m, {ours.est_vel_error[g].max():.3f} m/s")
+    assert np.all(np.isfinite(c1.e)) and c1.est_pos_error[g].max() < 0.6

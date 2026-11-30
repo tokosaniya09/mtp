@@ -160,7 +160,9 @@ Lyapunov level-set check, with perfect estimates (only the leader accelerates):
 | 3 | ≤ 0.76 m | ≤ 4.24 m | not certified (≈9 m) |
 
 With the hidden-mode estimation errors of note 2 added, the certified bounds become 7–12 m or are not certified
-at all; the region of attraction stays about 9–10 m per axis. These are conservative (level sets of V are
+at all; the region of attraction stays about 9–10 m per axis. (2026-11-30, E30: with note 2's velocity bound
+corrected, the case 5°, ω = 2, ζ = 0.1 is no longer certified for either follower; no hidden-mode worst-case ball
+is now certified for the paper's controller in the note 2 cases. `results/phase2_constants/constants.txt`.) These are conservative (level sets of V are
 elongated ellipses), but the linearised numbers above show the order of magnitude is real.
 
 ### 3.4 Answer to C13

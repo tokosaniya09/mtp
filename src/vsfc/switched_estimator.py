@@ -12,17 +12,26 @@ Variants for ablations and baselines ([Eng], Phase 3), selected by `hidden_mode`
     hidden_mode = "two_stage" (ours), "predict" (stage 1 only: camera-only prediction, A7/B6 style),
                   "frozen" (estimate held, B1c style); calibrate = False drops the bias calibration.
 
+Option C1 (D63, maths note 4), selected by passing `accel_filter` with an `AccelHiddenEstimator`:
+    visible            also the leader-acceleration filter (N4.1) on the camera velocity (not fed to the controller)
+    visible -> hidden  a_hat from (N4.1) is the hidden estimator's starting acceleration
+    hidden             (N4.2) / (N4.3); v_bar held
+    hidden -> visible  (N4.1) restarts: v_bar <- x* e_dot, a_hat kept
+Without `accel_filter` every path is the note 2 estimator, unchanged.
+
 Plant-agnostic (working rule 10): the caller decides visibility, passes measurements, integrates `derivatives`
 inside its RK4 step, and calls `begin_step` / `uwb_sample` between steps (discrete events). State layout as the
-base observer: z = [e_hat (3), v_hat (3), zeta_hat (1)].
+base observer: z = [e_hat (3), v_hat (3), zeta_hat (1)]; with C1, z (13) = [.., a_hat (3), v_bar (3)]
+(`n_states`).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
+from vsfc.acceleration_filter import AccelerationFilter
 from vsfc.bias_calibration import DirectionBiasCalibrator
-from vsfc.hidden_estimator import TwoStageHiddenEstimator
+from vsfc.hidden_estimator import AccelHiddenEstimator, TwoStageHiddenEstimator
 from vsfc.observer import AdaptiveVelocityObserver
 from vsfc.uwb import corrected_position
 
@@ -30,11 +39,15 @@ HIDDEN_MODES = ("two_stage", "predict", "frozen")
 
 
 class SwitchedEstimator:
-    def __init__(self, observer: AdaptiveVelocityObserver, hidden: TwoStageHiddenEstimator, s_star: np.ndarray,
-                 hidden_mode: str = "two_stage", calibrate: bool = True,
-                 calibrator: DirectionBiasCalibrator | None = None):
+    def __init__(self, observer: AdaptiveVelocityObserver, hidden: TwoStageHiddenEstimator | AccelHiddenEstimator,
+                 s_star: np.ndarray, hidden_mode: str = "two_stage", calibrate: bool = True,
+                 calibrator: DirectionBiasCalibrator | None = None, accel_filter: AccelerationFilter | None = None):
         if hidden_mode not in HIDDEN_MODES:
             raise ValueError(f"hidden_mode must be one of {HIDDEN_MODES}")
+        if (accel_filter is None) == isinstance(hidden, AccelHiddenEstimator):
+            raise ValueError("C1: AccelHiddenEstimator and accel_filter go together")
+        self.accel_filter = accel_filter
+        self.n_states = 7 if accel_filter is None else 13
         self.observer, self.hidden, self.s_star = observer, hidden, np.asarray(s_star, float)
         self.hidden_mode, self.calibrate = hidden_mode, calibrate
         self.calibrator = calibrator or DirectionBiasCalibrator()
@@ -44,14 +57,17 @@ class SwitchedEstimator:
         self.e_last = None                         # last camera feature error seen
 
     # ---- discrete events (between integration steps) ----
-    def begin_step(self, t: float, visible: bool, z: np.ndarray, e_meas: np.ndarray | None) -> np.ndarray:
-        """Apply mode changes at time t. e_meas: camera feature error if visible, else ignored.
+    def begin_step(self, t: float, visible: bool, z: np.ndarray, e_meas: np.ndarray | None,
+                   e_dot_meas: np.ndarray | None = None) -> np.ndarray:
+        """Apply mode changes at time t. e_meas (and, for C1, e_dot_meas): camera values if visible, else ignored.
         Returns the (possibly reset) estimator state."""
         z = np.asarray(z, float).copy()
         if visible:
             e_meas = np.asarray(e_meas, float)
             if not self.visible:                   # hidden -> visible: reset e_hat to the camera value
                 z[0:3] = e_meas
+                if self.accel_filter is not None:  # C1: (N4.1) restarts, v_bar <- x* e_dot, a_hat kept
+                    z[10:13] = self.accel_filter.restart(np.concatenate([z[10:13], z[7:10]]), e_dot_meas)[0:3]
             self.e_last = e_meas
         elif self.visible:                         # visible -> hidden
             self.t_lost = t
@@ -73,6 +89,8 @@ class SwitchedEstimator:
     def derivatives(self, t: float, z: np.ndarray, e_meas: np.ndarray | None, e_dot_meas: np.ndarray | None,
                     thrust_vec: np.ndarray) -> np.ndarray:
         """z_dot (7,). Visible: base observer (6) with camera e and e_dot. Hidden: the selected hidden mode."""
+        if self.accel_filter is not None:
+            return self._derivatives_c1(t, z, e_meas, e_dot_meas, thrust_vec)
         if self.visible:
             return self.observer.derivatives(z, e_meas, e_dot_meas, thrust_vec)
         if self.hidden_mode == "frozen":
@@ -81,6 +99,20 @@ class SwitchedEstimator:
         if self.hidden_mode == "predict":
             return self.hidden.derivatives(z, tau, thrust_vec, None)        # no measurement -> always stage 1
         return self.hidden.derivatives(z, tau, thrust_vec, self.z_meas)
+
+    def _derivatives_c1(self, t, z, e_meas, e_dot_meas, thrust_vec) -> np.ndarray:
+        """z_dot (13,) for C1: visible = base observer (6) + filter (N4.1); hidden = (N4.2)/(N4.3), v_bar held."""
+        out = np.zeros(13)
+        if self.visible:
+            out[0:7] = self.observer.derivatives(z[0:7], e_meas, e_dot_meas, thrust_vec)
+            q_dot = self.accel_filter.derivatives(np.concatenate([z[10:13], z[7:10]]), e_dot_meas, thrust_vec)
+            out[10:13], out[7:10] = q_dot[0:3], q_dot[3:6]
+            return out
+        if self.hidden_mode == "frozen":
+            return out
+        z_meas = None if self.hidden_mode == "predict" else self.z_meas
+        out[0:10] = self.hidden.derivatives(z[0:10], t - self.t_lost, thrust_vec, z_meas)
+        return out
 
     def delta(self, z: np.ndarray, e_meas: np.ndarray | None) -> np.ndarray:
         """Controller state: [e, v_hat] while visible (paper), [e_hat, v_hat] while hidden."""

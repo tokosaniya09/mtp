@@ -39,6 +39,7 @@ class Phase2Trajectory:
     visible: np.ndarray    # (K+1,) bool, visibility used during the step that starts at t
     mu: np.ndarray         # (K,) x 3, N
     x_star: float
+    a_hat: np.ndarray | None = None     # (K+1, 3) leader-acceleration estimate, m/s^2 (C1 only, D63)
     omega_b: np.ndarray | None = None   # (K+1, 3) body angular rate, rad/s (smoothness check, D57)
     f_T: np.ndarray | None = None       # (K,) thrust command, N
     u: np.ndarray | None = None         # (K, 3) torque command, N m
@@ -74,7 +75,11 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
     t = h * np.arange(K + 1)
     every = max(1, int(round(1.0 / (uwb.rate_hz * h)))) if uwb is not None else 0
     x = np.asarray(x0, float).copy()
-    E, V, Z, VIS, MU = (np.empty((K + 1, 3)), np.empty((K + 1, 3)), np.empty((K + 1, 7)),
+    n_z = getattr(estimator, "n_states", 7)                        # 13 with C1 (D63): extra slots start at zero
+    if n_z > 7:
+        x = np.concatenate([x, np.zeros(n_z - 7)])
+    sl = slice(18, 18 + n_z)
+    E, V, Z, VIS, MU = (np.empty((K + 1, 3)), np.empty((K + 1, 3)), np.empty((K + 1, n_z)),
                         np.empty(K + 1, bool), np.empty((K, 3)))
     W, FT, U = np.empty((K + 1, 3)), np.empty(K), np.empty((K, 3))
     x_star, s_star = system.x_star, system.s_star
@@ -84,8 +89,11 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
         p_i = system.leader.state(t[i])[0]
         R_j = x[6:15].reshape(3, 3)
         vis = bool(visibility.visible(t[i], p_j=x[0:3], R_j=R_j, q_i=p_i + system.h_i))
-        x[18:25] = estimator.begin_step(t[i], vis, x[18:25], e if vis else None)
-        E[i], V[i], Z[i], VIS[i], W[i] = e, v_ij, x[18:25], vis, x[15:18]
+        if n_z == 7:
+            x[sl] = estimator.begin_step(t[i], vis, x[sl], e if vis else None)
+        else:
+            x[sl] = estimator.begin_step(t[i], vis, x[sl], e if vis else None, v_ij / x_star if vis else None)
+        E[i], V[i], Z[i], VIS[i], W[i] = e, v_ij, x[sl], vis, x[15:18]
         if i == K:
             break
         if every and i % every == 0:
@@ -93,7 +101,7 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
             d, b = uwb.measure(x_star * (e + s_star), R_j, nlos=nlos)  # r = {}^v q_ij = x* s (eq. (2), footnote 1)
             estimator.uwb_sample(d, b, R_j)
         theta, omega = system.attitude(x)
-        c = controller.step(estimator.delta(x[18:25], e if vis else None), theta, omega)
+        c = controller.step(estimator.delta(x[sl], e if vis else None), theta, omega)
         MU[i], FT[i], U[i] = c.mu, c.f_T, c.u
 
         def f(tt, xx, c=c, vis=vis):
@@ -101,11 +109,11 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
             thrust = c.f_T * (xx[6:15].reshape(3, 3) @ E3)             # physical thrust vector (observer "actual")
             if vis:
                 ee, vv = system.relative(tt, xx)
-                z_dot = estimator.derivatives(tt, xx[18:25], ee, vv / x_star, thrust)
+                z_dot = estimator.derivatives(tt, xx[sl], ee, vv / x_star, thrust)
             else:
-                z_dot = estimator.derivatives(tt, xx[18:25], None, None, thrust)
+                z_dot = estimator.derivatives(tt, xx[sl], None, None, thrust)
             return np.concatenate([plant, z_dot])
 
         x = rk4_step(f, t[i], x, h, system.post_step)
     return Phase2Trajectory(t=t, e=E, v_ij=V, e_hat=Z[:, 0:3], v_hat=Z[:, 3:6], zeta_hat=Z[:, 6], visible=VIS,
-                            mu=MU, x_star=x_star, omega_b=W, f_T=FT, u=U)
+                            mu=MU, x_star=x_star, omega_b=W, f_T=FT, u=U, a_hat=Z[:, 7:10] if n_z > 7 else None)
