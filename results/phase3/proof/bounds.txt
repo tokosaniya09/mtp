@@ -1,0 +1,37 @@
+visible interval T = 3.0 s; Br, Bv = per-component (per-axis and 3-D) ultimate bounds, all time; C1-J: Theorem 2' with J = 0.94 zeta
+zeta 0.2 f2 w_bar 0.00 note2: Br 0.25 m  Bv 0.62 m/s  rho 0.029
+zeta 0.2 f2 w_bar 0.00 C1   : Br 0.73 m  Bv 0.99 m/s  rho 0.118
+zeta 0.2 f2 w_bar 0.00 C1-J : Br 0.68 m  Bv 1.25 m/s  rho 0.043  T_min 0.66 s
+zeta 0.2 f2 w_bar 0.47 note2: Br 0.87 m  Bv 1.15 m/s  rho 0.029
+zeta 0.2 f2 w_bar 0.47 C1   : Br 1.49 m  Bv 2.05 m/s  rho 0.118
+zeta 0.2 f2 w_bar 0.47 C1-J : Br 1.41 m  Bv 2.26 m/s  rho 0.043  T_min 0.66 s
+zeta 0.2 f2 w_bar 1.26 note2: Br 1.89 m  Bv 2.05 m/s  rho 0.029
+zeta 0.2 f2 w_bar 1.26 C1   : Br 2.76 m  Bv 3.82 m/s  rho 0.118
+zeta 0.2 f2 w_bar 1.26 C1-J : Br 2.62 m  Bv 3.96 m/s  rho 0.043  T_min 0.66 s
+zeta 0.2 f3 w_bar 0.00 note2: Br 0.13 m  Bv 0.35 m/s  rho 0.000
+zeta 0.2 f3 w_bar 0.00 C1   : Br 0.50 m  Bv 0.70 m/s  rho 0.095
+zeta 0.2 f3 w_bar 0.00 C1-J : Br 0.45 m  Bv 0.96 m/s  rho 0.017  T_min 0.33 s
+zeta 0.2 f3 w_bar 0.47 note2: Br 0.72 m  Bv 0.87 m/s  rho 0.000
+zeta 0.2 f3 w_bar 0.47 C1   : Br 1.21 m  Bv 1.72 m/s  rho 0.095
+zeta 0.2 f3 w_bar 0.47 C1-J : Br 1.13 m  Bv 1.94 m/s  rho 0.017  T_min 0.33 s
+zeta 0.2 f3 w_bar 1.26 note2: Br 1.73 m  Bv 1.74 m/s  rho 0.000
+zeta 0.2 f3 w_bar 1.26 C1   : Br 2.41 m  Bv 3.44 m/s  rho 0.095
+zeta 0.2 f3 w_bar 1.26 C1-J : Br 2.28 m  Bv 3.59 m/s  rho 0.017  T_min 0.33 s
+zeta 0.5 f2 w_bar 0.00 note2: Br 0.48 m  Bv 1.55 m/s  rho 0.029
+zeta 0.5 f2 w_bar 0.00 C1   : Br 1.12 m  Bv 2.26 m/s  rho 0.111
+zeta 0.5 f2 w_bar 0.00 C1-J : Br 1.15 m  Bv 2.79 m/s  rho 0.039  T_min 0.57 s
+zeta 0.5 f2 w_bar 0.47 note2: Br 1.09 m  Bv 2.08 m/s  rho 0.029
+zeta 0.5 f2 w_bar 0.47 C1   : Br 1.85 m  Bv 3.30 m/s  rho 0.111
+zeta 0.5 f2 w_bar 0.47 C1-J : Br 1.86 m  Bv 3.80 m/s  rho 0.039  T_min 0.57 s
+zeta 0.5 f2 w_bar 1.26 note2: Br 2.11 m  Bv 2.98 m/s  rho 0.029
+zeta 0.5 f2 w_bar 1.26 C1   : Br 3.07 m  Bv 5.06 m/s  rho 0.111
+zeta 0.5 f2 w_bar 1.26 C1-J : Br 3.05 m  Bv 5.49 m/s  rho 0.039  T_min 0.57 s
+zeta 0.5 f3 w_bar 0.00 note2: Br 0.28 m  Bv 0.87 m/s  rho 0.000
+zeta 0.5 f3 w_bar 0.00 C1   : Br 0.72 m  Bv 1.54 m/s  rho 0.095
+zeta 0.5 f3 w_bar 0.00 C1-J : Br 0.74 m  Bv 2.07 m/s  rho 0.017  T_min 0.29 s
+zeta 0.5 f3 w_bar 0.47 note2: Br 0.88 m  Bv 1.39 m/s  rho 0.000
+zeta 0.5 f3 w_bar 0.47 C1   : Br 1.41 m  Bv 2.55 m/s  rho 0.095
+zeta 0.5 f3 w_bar 0.47 C1-J : Br 1.42 m  Bv 3.05 m/s  rho 0.017  T_min 0.29 s
+zeta 0.5 f3 w_bar 1.26 note2: Br 1.88 m  Bv 2.26 m/s  rho 0.000
+zeta 0.5 f3 w_bar 1.26 C1   : Br 2.58 m  Bv 4.25 m/s  rho 0.095
+zeta 0.5 f3 w_bar 1.26 C1-J : Br 2.56 m  Bv 4.69 m/s  rho 0.017  T_min 0.29 s

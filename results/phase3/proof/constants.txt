@@ -1,0 +1,22 @@
+Constants of the estimation theorem, maths note 5 (y = (r_tilde m, v_tilde m/s); 3-D norms, no sqrt(3))
+[Example] Lemma 1': r_bar 5.24 m (|Delta| + 1 m), theta 11 deg (2 x 5 deg noise + 1 deg residual bias), nu_bar 0.2 m, v_bar 1.0 m/s, T_s 0.05 s -> w_bar 1.257 m
+
+follower 2: visible rate lam = 1.176 1/s (note 3's mixed norm: see note 5 §3.1)
+  note 2 estimator, omega 1.5, zeta 0.2, tau_c (N2.8) 0.90 s: p1 1.543 q1 0.201 cL 1.021 ga 1.418 gw 1.814 -> h1 1.576 h0 2.767
+    T_min 0.39 s; with T = 2 T_min: rho 0.635, ultimate ||y|| <= 8.48
+  C1, omega 1.5, omega_a 0.75, fade 0.2, omega_v 2, zeta 0.2, tau_c (jerk rule) 1.41 s: p1 2.447 q1 0.358 cL 1.424 ga 1.909 gw 2.833 -> h1 3.486 h0 4.452; filter c_f 1.916 sigma 1.00 g_f 1.128
+    T_min 2.20 s; with T = 2 T_min: rho 0.101, ultimate ||z|| <= 6.66
+  note 2 estimator, omega 1.5, zeta 0.5, tau_c (N2.8) 0.57 s: p1 1.322 q1 0.298 cL 1.021 ga 1.418 gw 1.814 -> h1 1.350 h0 3.292
+    T_min 0.26 s; with T = 2 T_min: rho 0.741, ultimate ||y|| <= 15.33
+  C1, omega 1.5, omega_a 0.75, fade 0.2, omega_v 2, zeta 0.5, tau_c (jerk rule) 1.04 s: p1 1.960 q1 0.601 cL 1.424 ga 1.909 gw 2.833 -> h1 2.791 h0 5.371; filter c_f 1.916 sigma 1.00 g_f 1.128
+    T_min 1.99 s; with T = 2 T_min: rho 0.126, ultimate ||z|| <= 9.73
+
+follower 3: visible rate lam = 4.968 1/s (note 3's mixed norm: see note 5 §3.1)
+  note 2 estimator, omega 1.5, zeta 0.2, tau_c (N2.8) 0.90 s: p1 1.543 q1 0.201 cL 1.021 ga 1.418 gw 1.814 -> h1 1.576 h0 2.767
+    T_min 0.09 s; with T = 2 T_min: rho 0.131, ultimate ||y|| <= 3.30
+  C1, omega 1.5, omega_a 0.75, fade 0.2, omega_v 2, zeta 0.2, tau_c (jerk rule) 1.41 s: p1 2.447 q1 0.358 cL 1.424 ga 1.909 gw 2.833 -> h1 3.486 h0 4.452; filter c_f 1.916 sigma 1.00 g_f 1.128
+    T_min 1.90 s; with T = 2 T_min: rho 0.150, ultimate ||z|| <= 6.37
+  note 2 estimator, omega 1.5, zeta 0.5, tau_c (N2.8) 0.57 s: p1 1.322 q1 0.298 cL 1.021 ga 1.418 gw 1.814 -> h1 1.350 h0 3.292
+    T_min 0.06 s; with T = 2 T_min: rho 0.113, ultimate ||y|| <= 3.96
+  C1, omega 1.5, omega_a 0.75, fade 0.2, omega_v 2, zeta 0.5, tau_c (jerk rule) 1.04 s: p1 1.960 q1 0.601 cL 1.424 ga 1.909 gw 2.833 -> h1 2.791 h0 5.371; filter c_f 1.916 sigma 1.00 g_f 1.128
+    T_min 1.68 s; with T = 2 T_min: rho 0.187, ultimate ||z|| <= 8.99

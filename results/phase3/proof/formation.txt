@@ -1,0 +1,80 @@
+Formation check (maths note 5 §7.1, D67), visible intervals T = 3 s, omega 1.5, C1 D63 values; (B_r, B_v) = per-component ultimate estimation bounds; w_bar = worst-case UWB position error (0.47 m = 5 deg at sqrt(18) m + 0.1 m, as C13 D60)
+Command: scripts\proof_formation.py --formation
+
+zeta 0.2 f2 w_bar 0.0 note2 (0.25 m, 0.62 m/s) q10: certified, formation <= 4.76 m/axis
+zeta 0.2 f2 w_bar 0.0 note2 (0.25 m, 0.62 m/s) q160: certified, formation <= 3.20 m/axis
+zeta 0.2 f2 w_bar 0.0 C1    (0.73 m, 0.99 m/s) q10: certified, formation <= 7.44 m/axis
+zeta 0.2 f2 w_bar 0.0 C1    (0.73 m, 0.99 m/s) q160: certified, formation <= 5.44 m/axis
+zeta 0.2 f2 w_bar 0.47 note2 (0.87 m, 1.15 m/s) q10: not certified
+zeta 0.2 f2 w_bar 0.47 note2 (0.87 m, 1.15 m/s) q160: certified, formation <= 6.36 m/axis
+zeta 0.2 f2 w_bar 0.47 C1    (1.49 m, 2.05 m/s) q10: not certified
+zeta 0.2 f2 w_bar 0.47 C1    (1.49 m, 2.05 m/s) q160: not certified
+zeta 0.2 f3 w_bar 0.0 note2 (0.13 m, 0.35 m/s) q10: certified, formation <= 4.04 m/axis
+zeta 0.2 f3 w_bar 0.0 note2 (0.13 m, 0.35 m/s) q160: certified, formation <= 2.04 m/axis
+zeta 0.2 f3 w_bar 0.0 C1    (0.50 m, 0.70 m/s) q10: certified, formation <= 6.76 m/axis
+zeta 0.2 f3 w_bar 0.0 C1    (0.50 m, 0.70 m/s) q160: certified, formation <= 4.08 m/axis
+zeta 0.2 f3 w_bar 0.47 note2 (0.72 m, 0.87 m/s) q10: certified, formation <= 8.08 m/axis
+zeta 0.2 f3 w_bar 0.47 note2 (0.72 m, 0.87 m/s) q160: certified, formation <= 5.16 m/axis
+zeta 0.2 f3 w_bar 0.47 C1    (1.21 m, 1.72 m/s) q10: not certified
+zeta 0.2 f3 w_bar 0.47 C1    (1.21 m, 1.72 m/s) q160: not certified
+zeta 0.5 f2 w_bar 0.0 note2 (0.48 m, 1.55 m/s) q10: not certified
+zeta 0.5 f2 w_bar 0.0 note2 (0.48 m, 1.55 m/s) q160: certified, formation <= 8.48 m/axis
+zeta 0.5 f2 w_bar 0.0 C1    (1.12 m, 2.26 m/s) q10: not certified
+zeta 0.5 f2 w_bar 0.0 C1    (1.12 m, 2.26 m/s) q160: not certified
+zeta 0.5 f2 w_bar 0.47 note2 (1.09 m, 2.08 m/s) q10: not certified
+zeta 0.5 f2 w_bar 0.47 note2 (1.09 m, 2.08 m/s) q160: not certified
+zeta 0.5 f2 w_bar 0.47 C1    (1.85 m, 3.30 m/s) q10: not certified
+zeta 0.5 f2 w_bar 0.47 C1    (1.85 m, 3.30 m/s) q160: not certified
+zeta 0.5 f3 w_bar 0.0 note2 (0.28 m, 0.87 m/s) q10: not certified
+zeta 0.5 f3 w_bar 0.0 note2 (0.28 m, 0.87 m/s) q160: certified, formation <= 5.28 m/axis
+zeta 0.5 f3 w_bar 0.0 C1    (0.72 m, 1.54 m/s) q10: not certified
+zeta 0.5 f3 w_bar 0.0 C1    (0.72 m, 1.54 m/s) q160: not certified
+zeta 0.5 f3 w_bar 0.47 note2 (0.88 m, 1.39 m/s) q10: not certified
+zeta 0.5 f3 w_bar 0.47 note2 (0.88 m, 1.39 m/s) q160: not certified
+zeta 0.5 f3 w_bar 0.47 C1    (1.41 m, 2.55 m/s) q10: not certified
+zeta 0.5 f3 w_bar 0.47 C1    (1.41 m, 2.55 m/s) q160: not certified
+
+
+C13 capacity: largest certified B_r (m) per B_v (m/s); 3.97 = top of the search range (>= 4 m)
+q10 f2 z0.2 Vb 0.3: max Br ~3.97 m
+q10 f2 z0.2 Vb 0.6: max Br ~3.62 m
+q10 f2 z0.2 Vb 1.0: max Br ~1.62 m
+q10 f2 z0.2 Vb 1.5: none
+q10 f2 z0.2 Vb 2.5: none
+q10 f2 z0.5 Vb 0.3: max Br ~3.72 m
+q10 f2 z0.5 Vb 0.6: max Br ~2.22 m
+q10 f2 z0.5 Vb 1.0: max Br ~0.19 m
+q10 f2 z0.5 Vb 1.5: none
+q10 f2 z0.5 Vb 2.5: none
+q10 f3 z0.2 Vb 0.3: max Br ~3.97 m
+q10 f3 z0.2 Vb 0.6: max Br ~2.50 m
+q10 f3 z0.2 Vb 1.0: max Br ~0.28 m
+q10 f3 z0.2 Vb 1.5: none
+q10 f3 z0.2 Vb 2.5: none
+q10 f3 z0.5 Vb 0.3: max Br ~1.91 m
+q10 f3 z0.5 Vb 0.6: max Br ~0.25 m
+q10 f3 z0.5 Vb 1.0: none
+q10 f3 z0.5 Vb 1.5: none
+q10 f3 z0.5 Vb 2.5: none
+q160 f2 z0.2 Vb 0.3: max Br ~3.97 m
+q160 f2 z0.2 Vb 0.6: max Br ~3.97 m
+q160 f2 z0.2 Vb 1.0: max Br ~3.66 m
+q160 f2 z0.2 Vb 1.5: max Br ~1.22 m
+q160 f2 z0.2 Vb 2.5: none
+q160 f2 z0.5 Vb 0.3: max Br ~3.97 m
+q160 f2 z0.5 Vb 0.6: max Br ~3.97 m
+q160 f2 z0.5 Vb 1.0: max Br ~3.31 m
+q160 f2 z0.5 Vb 1.5: max Br ~0.84 m
+q160 f2 z0.5 Vb 2.5: none
+q160 f3 z0.2 Vb 0.3: max Br ~3.97 m
+q160 f3 z0.2 Vb 0.6: max Br ~3.97 m
+q160 f3 z0.2 Vb 1.0: max Br ~3.34 m
+q160 f3 z0.2 Vb 1.5: max Br ~0.25 m
+q160 f3 z0.2 Vb 2.5: none
+q160 f3 z0.5 Vb 0.3: max Br ~3.97 m
+q160 f3 z0.5 Vb 0.6: max Br ~3.97 m
+q160 f3 z0.5 Vb 1.0: max Br ~2.75 m
+q160 f3 z0.5 Vb 1.5: none
+q160 f3 z0.5 Vb 2.5: none
+1483 s
+

@@ -79,6 +79,24 @@ visible); base paper's controller (D50 (a)) unless stated.
 | V1 | **The leader's acceleration, not UWB noise, sets the gap-induced formation error** (~85-95 %) | extra formation max f2 / f3: default 0.38 / 0.48 m, no UWB noise 0.33 / 0.46, zeta 0.02 0.07 / 0.08, neither 0.005 / 0.018 | `results/phase3/vel_diag/summary.txt` | `scripts\vel_diagnostic.py --workers 7` | D61 |
 | V2 | UWB noise mostly affects the position estimate; velocity error inherited from the visible period is small | est. max 0.34 -> 0.16 m without noise; velocity error at gap start 0.13 (f2) / 0.02 (f3) m/s | same | same | D61 |
 | V3 | The follower IMU is already used exactly (true thrust vector), so it is not a source of the velocity error | - | `src/vsfc/hidden_estimator.py` | - | D61 |
+| V4 | **C1 (leader-acceleration model) removes most of the gap-induced formation error** (A5, 5 seeds, D63 starting values) | extra formation median [max] f2: 0.384 [0.835] -> 0.004 [0.068] m; f3: 0.483 [1.293] -> 0.089 [0.537] m; the velocity-error peak barely changes (f2 0.52 -> 0.53, f3 0.51 -> 0.49 m/s) | `results/phase3/vel_diag_c1/summary.txt` vs `results/phase3/vel_diag/summary.txt` | `scripts\vel_diagnostic.py --method ours_c1 --workers 4` | D66 |
+| V5 | C1 costs accuracy when the leader barely accelerates (zeta 0.02) | extra formation median f2 0.070 -> 0.105 m, f3 0.083 -> 0.080 m; velocity error max ~0.18 -> ~0.35 m/s | same | same | D66 |
+| V6 | One f3 seed (seed 2) keeps a 0.52-0.54 m extra formation error with C1, also without UWB noise. Explained: it is the hardest seed for both estimators (every gap), worst in gap 3 (24-29 s), where the velocity error peaks highest of all seeds (0.67 m/s current, 0.53 C1), consistent with the leader's acceleration (V1); C1 cuts the error per gap to 26-46 % of the current estimator's. Not a metric artefact: the pointwise max of (form - form_ref) is 0.60 m (C1) / 1.30 m (current) vs the peak difference 0.54 / 1.29 | per gap, current -> C1: 0.93 -> 0.24, 0.88 -> 0.22, 1.30 -> 0.60, 1.02 -> 0.39 m | scratchpad re-run (not kept) | re-run of `vel_diagnostic` job default_f3_s2 with trajectories saved | D66 |
+
+## 6c. Estimation theorem (maths note 5, D65)
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| T1 | Theorem 1: note 2 estimator, error ultimately bounded for hidden intervals of any length if every visible interval exceeds T_min = ln(h1)/lam | T_min f2 0.26-0.39 s, f3 0.06-0.09 s (omega 1.5, zeta 0.2-0.5) | `results/phase3/proof/constants.txt` | `scripts\proof_constants.py` | D65 |
+| T2 | Theorem 2: same for C1 under zeta only (no jerk bound), rank-one recursion | T_min 1.7-2.2 s with the D63 starting values | same | same | D65 |
+| T4 | Per-component estimation bounds (reset used, exact kernels; note 5 §7.1), T = 3 s, 5 deg noise | note 2: 0.72-1.09 m, 0.87-2.08 m/s; C1: 1.21-1.85 m, 1.72-3.30 m/s (was 3-15 m mixed norm) | `results/phase3/proof/formation.txt` | `scripts\proof_formation.py --formation` | D67 |
+| T5 | Corollary 1 (formation bounded, any hidden length): certified by C13 at zeta 0.2 for note 2 + stiff controller (f2 <= 6.4 m, f3 <= 5.2 m per axis); paper controller f3 or noise-free; not at zeta 0.5 with noise; C1 only noise-free at zeta 0.2 | see file | same | same | D67 |
+| T6 | C13 limit is the velocity error: paper controller nothing beyond 1-1.5 m/s, stiff nothing at 2.5 m/s | capacity table | same | same | D67 |
+| T7 | Theorem 2' (C1, jerk bound J = 0.94 zeta): T_min shortened; worst-case bounds not smaller than note 2's | T_min 0.57-0.66 s (f2), 0.29-0.33 s (f3) vs 1.7-2.2 s; zeta 0.2 f2 5 deg (1.41 m, 2.26 m/s) vs note 2 (0.87, 1.15) | `results/phase3/proof/bounds.txt` | `scripts\proof_formation.py 3` | D68 |
+| T8 | Proposition 3: C1's steady velocity error per m/s^2 is smaller than note 2's below nu* | omega_a 0.75: 0.11 vs 1.33 (nu 0.05), 0.40 vs 1.32 (0.19), 0.84 vs 1.22 (0.5), 0.96 vs 1.00 (0.94); nu* 0.87 / 1.06 / 1.50 rad/s for omega_a 0.5 / 0.75 / 1.5 | note 5 §5.2 | `proof_formation.sinusoid_gains` | D68 |
+| T9 | Prop. 4: calibration residual, typical (sigma 5 deg, lam 0.995) | 0.65 deg after one 3 s visible interval (simulated 0.64), 0.25 deg steady | `tests/test_calibration_bound.py` | pytest | D70 |
+| T10 | Formation under D69 noise: worst case 11 deg certifies nothing; typical noise certifies zeta 0.2 (note 2: both controllers, f2/f3 <= 6.7/6.2 m (q 10), 4.8/3.6 m (q 160); C1: q 160 only, 8.6/7.2 m); zeta 0.5 only note 2 + q 160 f3 (7.1 m) | see file | `results/phase3/proof/formation_d69.txt` | `scripts\proof_formation.py --formation` | D70 |
+| T3 | Bounds checked against direct simulation of the error equations | simulated <= 68 % (note 2) / 45 % (C1) of the hidden-interval bound | `tests/test_proof_constants.py` | pytest | D65 |
 
 ## 7. Limitations to state (from the record)
 
@@ -89,6 +107,8 @@ visible); base paper's controller (D50 (a)) unless stated.
 | L3 | Noise floor (N2.7) leaves out residual calibration bias and NLOS errors | D55 |
 | L4 | The formation-error bounds from C13 are valid but loose (metres vs 0.3-0.7 m simulated) | D60 |
 | L5 | Routes in scenario B must run roughly north (formation offset fixed in inertial axes, psi_r = 0) | D52 |
+| L6 | The theorems give worst-case ultimate bounds (3-15 m) far above the simulated errors; the formation corollary via C13 does not close yet | D65, note 5 §7 |
+| L7 | Bias-calibration convergence (A4) and bounded noise (A3) are assumptions of the theorems | D65, note 5 §1 |
 
 ## 8. Still to produce
 

@@ -1,0 +1,51 @@
+Formation check, D69 noise versions (worst case 2 sigma = 11 deg, w_bar 1.26 m; typical = 1 deg residual bias + 3 sigma filtered noise per axis), T = 3 s, omega 1.5, C1 D63 values, C1-J with J = 0.94 zeta
+Command: scripts\proof_formation.py --formation
+
+zeta 0.2 f2 worst 1.26 note2 (1.89 m, 2.05 m/s) q10: not certified
+zeta 0.2 f2 worst 1.26 note2 (1.89 m, 2.05 m/s) q160: not certified
+zeta 0.2 f2 worst 1.26 C1    (2.75 m, 3.81 m/s) q10: not certified
+zeta 0.2 f2 worst 1.26 C1    (2.75 m, 3.81 m/s) q160: not certified
+zeta 0.2 f2 worst 1.26 C1-J  (2.61 m, 3.95 m/s) q10: not certified
+zeta 0.2 f2 worst 1.26 C1-J  (2.61 m, 3.95 m/s) q160: not certified
+zeta 0.2 f3 worst 1.26 note2 (1.72 m, 1.73 m/s) q10: not certified
+zeta 0.2 f3 worst 1.26 note2 (1.72 m, 1.73 m/s) q160: not certified
+zeta 0.2 f3 worst 1.26 C1    (2.40 m, 3.43 m/s) q10: not certified
+zeta 0.2 f3 worst 1.26 C1    (2.40 m, 3.43 m/s) q160: not certified
+zeta 0.2 f3 worst 1.26 C1-J  (2.27 m, 3.58 m/s) q10: not certified
+zeta 0.2 f3 worst 1.26 C1-J  (2.27 m, 3.58 m/s) q160: not certified
+zeta 0.5 f2 worst 1.26 note2 (2.10 m, 2.98 m/s) q10: not certified
+zeta 0.5 f2 worst 1.26 note2 (2.10 m, 2.98 m/s) q160: not certified
+zeta 0.5 f2 worst 1.26 C1    (3.07 m, 5.05 m/s) q10: not certified
+zeta 0.5 f2 worst 1.26 C1    (3.07 m, 5.05 m/s) q160: not certified
+zeta 0.5 f2 worst 1.26 C1-J  (3.05 m, 5.49 m/s) q10: not certified
+zeta 0.5 f2 worst 1.26 C1-J  (3.05 m, 5.49 m/s) q160: not certified
+zeta 0.5 f3 worst 1.26 note2 (1.88 m, 2.25 m/s) q10: not certified
+zeta 0.5 f3 worst 1.26 note2 (1.88 m, 2.25 m/s) q160: not certified
+zeta 0.5 f3 worst 1.26 C1    (2.58 m, 4.24 m/s) q10: not certified
+zeta 0.5 f3 worst 1.26 C1    (2.58 m, 4.24 m/s) q160: not certified
+zeta 0.5 f3 worst 1.26 C1-J  (2.55 m, 4.68 m/s) q10: not certified
+zeta 0.5 f3 worst 1.26 C1-J  (2.55 m, 4.68 m/s) q160: not certified
+zeta 0.2 f2 typical note2 (0.61 m, 0.89 m/s) q10: certified, formation <= 6.68 m/axis
+zeta 0.2 f2 typical note2 (0.61 m, 0.89 m/s) q160: certified, formation <= 4.80 m/axis
+zeta 0.2 f2 typical C1    (1.16 m, 1.51 m/s) q10: not certified
+zeta 0.2 f2 typical C1    (1.16 m, 1.51 m/s) q160: certified, formation <= 8.56 m/axis
+zeta 0.2 f2 typical C1-J  (1.10 m, 1.76 m/s) q10: not certified
+zeta 0.2 f2 typical C1-J  (1.10 m, 1.76 m/s) q160: not certified
+zeta 0.2 f3 typical note2 (0.48 m, 0.61 m/s) q10: certified, formation <= 6.16 m/axis
+zeta 0.2 f3 typical note2 (0.48 m, 0.61 m/s) q160: certified, formation <= 3.60 m/axis
+zeta 0.2 f3 typical C1    (0.92 m, 1.21 m/s) q10: not certified
+zeta 0.2 f3 typical C1    (0.92 m, 1.21 m/s) q160: certified, formation <= 7.24 m/axis
+zeta 0.2 f3 typical C1-J  (0.87 m, 1.46 m/s) q10: not certified
+zeta 0.2 f3 typical C1-J  (0.87 m, 1.46 m/s) q160: not certified
+zeta 0.5 f2 typical note2 (0.84 m, 1.82 m/s) q10: not certified
+zeta 0.5 f2 typical note2 (0.84 m, 1.82 m/s) q160: not certified
+zeta 0.5 f2 typical C1    (1.54 m, 2.77 m/s) q10: not certified
+zeta 0.5 f2 typical C1    (1.54 m, 2.77 m/s) q160: not certified
+zeta 0.5 f2 typical C1-J  (1.57 m, 3.30 m/s) q10: not certified
+zeta 0.5 f2 typical C1-J  (1.57 m, 3.30 m/s) q160: not certified
+zeta 0.5 f3 typical note2 (0.64 m, 1.13 m/s) q10: not certified
+zeta 0.5 f3 typical note2 (0.64 m, 1.13 m/s) q160: certified, formation <= 7.12 m/axis
+zeta 0.5 f3 typical C1    (1.13 m, 2.05 m/s) q10: not certified
+zeta 0.5 f3 typical C1    (1.13 m, 2.05 m/s) q160: not certified
+zeta 0.5 f3 typical C1-J  (1.15 m, 2.57 m/s) q10: not certified
+zeta 0.5 f3 typical C1-J  (1.15 m, 2.57 m/s) q160: not certified
