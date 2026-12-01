@@ -19,8 +19,21 @@ Format (D42, user decision): Markdown in `paper/`, one file per section, front m
 | IV | Estimator | Base observer while visible [Paper]; predictor + UWB range and direction while hidden, prediction early / direction later [Ours, D45]; camera-based calibration of the direction bias while visible [Ours, D45]; switching and reset rules | Phase 2 | No (Phase 2) |
 | V | Controller | Base paper's input-constrained off-policy RL controller, now fed by the switched estimate [Paper + Ours]; cascade (D34) | Phase 1 + Phase 2 | Partly (summary of the base controller) |
 | VI | Stability analysis | Theorem: minimum visible time only → formation error bounded for any hidden length, bound ≈ min(prediction drift, distance × direction error); remark why probing does not help; lemmas for visible and hidden modes; resolves C1 and C4 | Phase 2 theory | No (Phase 2) |
-| VII | Simulation | Setup (base paper's case study + occlusion model), baselines (base paper, frozen estimate, camera-only KF, prediction + range, ours without bias calibration), direction noise/bias sweeps, gap-length sweeps, 30+ seeds, statistics | Phase 3 | No |
+| VII | Simulation | Setup (base paper's case study + occlusion model), baselines (always visible; frozen estimate; camera-only prediction = what A7's Kalman bridging does; **tuned Kalman filter fusing camera + UWB + IMU, constant-acceleration and constant-velocity models (D72, maths note 6)**; ours without bias calibration), direction noise/bias sweeps, gap-length sweeps, 30 held-out seeds, Wilcoxon + Holm statistics | Phase 3 | No |
 | VIII | Conclusion | Summary, limits (UWB direction accuracy and non-line-of-sight, simulation only), future work (Gazebo/PX4, hardware, multiple leaders) | End | No |
+
+## Points to mention in the paper and the presentation
+
+A running list of what must appear in the journal paper (Sec. VII unless noted) and in the thesis or progress
+presentation. Each point names where its evidence lives. Fill in [X] only from `docs/results_register.md`.
+
+| # | Point | Paper section / slide | Evidence | Status |
+|---|---|---|---|---|
+| P1 | **Comparison with a tuned Kalman filter** that fuses the same camera, UWB and IMU data (kf: constant-acceleration model; kf_cv: constant-velocity model), process noise tuned on held-out tuning seeds with the same budget as our method. Answers the reviewer question "why not a Kalman filter?". Say that the KF has no closed-loop guarantee for arbitrary gap lengths, while ours does (Theorems 1, 2, 2'). Report the result honestly, also where the KF wins | VII (baselines table, main statistics table); slide "Baselines" + "Results" | maths note 6; D72; results register (after the runs) | Building (2026-12-01) |
+| P2 | The 'predict' baseline is what the closest related work (A7) does during dropouts: a constant-velocity Kalman prediction with no measurement | VII baselines; II related work | note 6 §1; literature review F6 | Ready |
+| P3 | Faithful reproduction of the base paper first (Phase 1), so improvements are measured against the real baseline | VII setup; slide "Reproduction" | research log Phase 1 summary | Ready |
+| P4 | Statistics: 30 held-out seeds (100–129), tuning on seeds 0–4 only; paired Wilcoxon, Holm correction, rank-biserial effect size; McNemar for divergence | VII; slide "Method of evaluation" | D62, `scripts/stat_tests.py` | Ready |
+| P5 | Simulation only (Python model, then Gazebo + PX4 SITL); exact camera in the main runs, camera-noise check later (K-c) | VIII limits; slide "Limitations" | results register §7 | Camera noise: later (user, 2026-12-01) |
 
 ## Writing order
 

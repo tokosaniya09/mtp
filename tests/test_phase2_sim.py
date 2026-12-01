@@ -146,6 +146,24 @@ def estimator_c1(case, fol, hidden_mode="two_stage", omega=1.5, omega_a=0.75, la
                                                                                      omega_v))
 
 
+def test_slow_velocity_error_d64():
+    # first-order low-pass of the velocity error (run_phase2.slow_velocity_error): a constant error e0 gives
+    # ||e0|| (1 - a^(k+1)), a = e^(-h / tau); zero-mean alternating noise is suppressed
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_phase2 import SLOW_TAU, slow_velocity_error
+    h, n = 1e-3, 3001
+    t = h * np.arange(n)
+    e0 = np.array([0.3, -0.4, 0.0])
+    tr = SimpleNamespace(t=t, v_ij=np.tile(e0, (n, 1)), v_hat=np.zeros((n, 3)))
+    a = np.exp(-h / SLOW_TAU)
+    np.testing.assert_allclose(slow_velocity_error(tr), 0.5 * (1 - a ** (np.arange(n) + 1)), rtol=1e-9)
+    noisy = SimpleNamespace(t=t, v_ij=np.outer((-1.0) ** np.arange(n), e0), v_hat=np.zeros((n, 3)))
+    assert slow_velocity_error(noisy).max() < 0.01 * 0.5
+
+
 def test_c1_needs_both_parts(case, fol):
     hid = TwoStageHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=1.0, tau_c=1.0)
     from vsfc.acceleration_filter import AccelerationFilter

@@ -1,9 +1,19 @@
-"""Phase 3 parameter sweeps of the switched estimator (D54 tau_c, D56 omega).
+"""Phase 3 parameter sweeps of the switched estimator (D54 tau_c, D56 omega; C1 sweeps D64).
 
-[Eng] One sweep varies one parameter of the 'ours' method; everything else stays at its run_phase2 default:
-    tau_c   stage-1 -> stage-2 switch time (s); tokens: numbers, 'rule' = (N2.6), 'typ' = (N2.8) (D55),
-            'inf' = prediction only
-    omega   stage-2 gain (1/s); tau_c follows the default rule (N2.8), so it changes with omega
+[Eng] One sweep varies one parameter of one method; everything else stays at its run_phase2 default:
+  method 'ours' (note 2 estimator):
+    tau_c     stage-1 -> stage-2 switch time (s); tokens: numbers, 'rule' = (N2.6), 'typ' = (N2.8) (D55),
+              'inf' = prediction only
+    omega     stage-2 gain (1/s); tau_c follows the default rule (N2.8), so it changes with omega
+  methods 'kf' / 'kf_cv' (Kalman filter baseline, maths note 6, D72):
+    kf_q      jerk PSD of the constant-acceleration KF (m^2/s^5)
+    kf_q_cv   acceleration PSD of the constant-velocity KF (m^2/s^3)
+  method 'ours_c1' (C1, maths note 4, D63):
+    omega_a   stage-2 acceleration pole (1/s), note 4 K-a; tau_c follows the jerk rule
+    fade      stage-1 fade rate of a_hat (1/s), note 4 K-b
+    tau_c1    switch time (s); tokens: numbers, 'jrk' = jerk rule (note 4 §5, K-f), 'inf' = prediction only
+    omega_c1  stage-2 double pole omega (1/s); tau_c follows the jerk rule
+Metrics include the slow velocity error (1 s low-pass, run_phase2.slow_velocity_error, D64).
 Per job (scenario, follower, seed): one full-visibility reference run ('always', for the extra formation error,
 D50) and one 'ours' run per value, all with the same leader, world and UWB noise. Scenarios:
     A2, A5  scenario A, manoeuvring leader (seeded), 4 gaps of 2 s / 5 s, 3 s visible between
@@ -37,13 +47,24 @@ SCENARIO_ARGS = {"A2": ["--scenario", "A", "--t-hidden", "2"], "A5": ["--scenari
                  "B1T": ["--scenario", "B1T"], "B2T": ["--scenario", "B2T"]}
 TAU_RULES = {"rule": "worst", "typ": "typical"}                   # (N2.6) and (N2.8) (D55), via run_phase2.build
 PARAMS = {
-    "tau_c": {"values": "0,0.5,typ,1,1.5,2,rule,4,inf", "unit": "s", "x_label": "tau_c (s); right edge = inf"},
-    "omega": {"values": "0.5,0.75,1,1.5,2,3", "unit": "1/s", "x_label": "omega (1/s)"},
+    "tau_c": {"values": "0,0.5,typ,1,1.5,2,rule,4,inf", "unit": "s", "x_label": "tau_c (s); right edge = inf",
+              "method": "ours"},
+    "omega": {"values": "0.5,0.75,1,1.5,2,3", "unit": "1/s", "x_label": "omega (1/s)", "method": "ours"},
+    "omega_a": {"values": "0.5,0.75,1,1.5", "unit": "1/s", "x_label": "omega_a (1/s)", "method": "ours_c1"},
+    "fade": {"values": "0,0.2,0.5", "unit": "1/s", "x_label": "fade rate lam (1/s)", "method": "ours_c1"},
+    "tau_c1": {"values": "0,0.5,1,jrk,2,3,inf", "unit": "s", "x_label": "tau_c (s); right edge = inf",
+               "method": "ours_c1"},
+    "omega_c1": {"values": "1,1.5,2", "unit": "1/s", "x_label": "omega (1/s)", "method": "ours_c1"},
+    "kf_q": {"values": "0.004,0.013,0.04,0.13,0.4", "unit": "m^2/s^5", "x_label": "kf jerk PSD q (m^2/s^5)",
+             "method": "kf", "log": True},
+    "kf_q_cv": {"values": "0.004,0.013,0.04,0.13,0.4", "unit": "m^2/s^3", "x_label": "kf_cv acceleration PSD q (m^2/s^3)",
+                "method": "kf_cv", "log": True},
 }
 SMOOTH_METRICS = tuple((f"{m}{s}", "") for m in ("mu_rate_rms_hidden", "body_rate_rms_hidden", "torque_rms_hidden")
                        for s in ("", "_ref"))                     # D57, present only in runs after D57
 AGG_METRICS = (("est_pos_max_hidden", "estimation error max (m)"),
                ("est_vel_max_hidden", "velocity est. error max (m/s)"),
+               ("est_vel_slow_max_hidden", "slow velocity error max (m/s)"),     # D64; absent before
                ("extra_form_max", "extra formation error max (m)"))
 
 
@@ -55,6 +76,18 @@ def apply_value(args, param: str, tok: str) -> None:
     elif param == "omega":
         args.omega = float(tok)
         args.tau_c, args.tau_rule = None, "typical"
+    elif param == "omega_a":
+        args.omega_a, args.tau_c = float(tok), None
+    elif param == "fade":
+        args.fade, args.tau_c = float(tok), None
+    elif param == "tau_c1":
+        args.tau_c = None if tok == "jrk" else float(tok)
+    elif param == "omega_c1":
+        args.omega, args.tau_c = float(tok), None
+    elif param == "kf_q":
+        args.kf_q = float(tok)
+    elif param == "kf_q_cv":
+        args.kf_q_cv = float(tok)
     else:
         raise ValueError(f"unknown parameter {param!r}")
 
@@ -81,12 +114,13 @@ def run_job(job):
     rows = []
     for tok in values:
         apply_value(args, param, tok)
-        ctrl, est, uwb, vis, tau_c = rp.build(args, "ours", case, fol, scen)
+        ctrl, est, uwb, vis, tau_c = rp.build(args, PARAMS[param]["method"], case, fol, scen)
         tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
         clr = scen.world.clearance(rp.follower_positions(system, tr)) if scen is not None else None
         row = rp.summarise(tr, ref, clr)
         rows.append({"scenario": key, "follower": follower, "seed": seed, "param": param, "label": tok,
-                     "omega": args.omega, "tau_c": tau_c, **{k: float(v) for k, v in row.items()}})
+                     "method": PARAMS[param]["method"], "omega": args.omega, "omega_a": args.omega_a,
+                     "fade": args.fade, "tau_c": tau_c, "kf_q": args.kf_q, "kf_q_cv": args.kf_q_cv, **{k: float(v) for k, v in row.items()}})
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     with open(tmp, "w", newline="", encoding="utf-8") as f:
@@ -99,7 +133,9 @@ def run_job(job):
 
 
 def _x_value(param: str, r: dict) -> float:
-    return float(r["tau_c"]) if param == "tau_c" else float(r["omega"])
+    col = {"tau_c": "tau_c", "tau_c1": "tau_c", "omega": "omega", "omega_c1": "omega", "omega_a": "omega_a",
+           "fade": "fade", "kf_q": "kf_q", "kf_q_cv": "kf_q_cv"}[param]
+    return float(r[col])
 
 
 def aggregate(out_dir: Path, param: str) -> None:
@@ -138,13 +174,16 @@ def aggregate(out_dir: Path, param: str) -> None:
 
     unit = PARAMS[param]["unit"]
     lines = [f"{param} sweep: median [max] over seeds; est = estimation error max while hidden (m), "
-             "vel = velocity estimation error max while hidden (m/s), form = extra formation error max (m)", ""]
+             "vel = velocity estimation error max while hidden (m/s), slow = the same after a 1 s low-pass (D64), "
+             "form = extra formation error max (m)", ""]
     for e in table:
         lines.append(f"{e['scenario']:4s} f{e['follower']} {param} {e['label']:>4s} ({e['x']:5.2f} {unit}, "
                      f"tau_c {e['tau_c']:5.2f} s) n={e['n_seeds']}: "
                      f"est {e['est_pos_max_hidden_median']:.3f} [{e['est_pos_max_hidden_max']:.3f}]  "
                      f"vel {e['est_vel_max_hidden_median']:.3f} [{e['est_vel_max_hidden_max']:.3f}]  "
-                     f"form {e['extra_form_max_median']:.3f} [{e['extra_form_max_max']:.3f}]")
+                     + (f"slow {e['est_vel_slow_max_hidden_median']:.3f} [{e['est_vel_slow_max_hidden_max']:.3f}]  "
+                        if "est_vel_slow_max_hidden_median" in e else "")
+                     + f"form {e['extra_form_max_median']:.3f} [{e['extra_form_max_max']:.3f}]")
     if "mu_rate_rms_hidden_median" in table[0]:
         lines += ["", "smoothness over the hidden steps (median; ref = always-visible run, same window): "
                   "mu rate RMS (N/s), body rate RMS (rad/s), torque RMS (N m)", ""]
@@ -161,12 +200,13 @@ def aggregate(out_dir: Path, param: str) -> None:
     INK, MUTED, GRID = "#2b2b2a", "#6b6a64", "#e6e5e0"
     COL = {2: "#2a78d6", 3: "#eb6834"}
     scens = sorted({e["scenario"] for e in table})
-    fig, axes = plt.subplots(len(AGG_METRICS), len(scens), figsize=(3.2 * len(scens), 2.7 * len(AGG_METRICS)),
+    metrics = [(m, lab) for m, lab in AGG_METRICS if f"{m}_median" in table[0]]     # older sweeps lack 'slow'
+    fig, axes = plt.subplots(len(metrics), len(scens), figsize=(3.2 * len(scens), 2.7 * len(metrics)),
                              squeeze=False, sharex=True)
     finite = [e["x"] for e in table if math.isfinite(e["x"])]
     x_inf = max(finite) * 1.35 if finite else 1.0
     for j, s in enumerate(scens):
-        for i, (m, lab) in enumerate(AGG_METRICS):
+        for i, (m, lab) in enumerate(metrics):
             ax = axes[i, j]
             for fl in (2, 3):
                 es = sorted([e for e in table if e["scenario"] == s and e["follower"] == fl], key=lambda e: e["x"])
@@ -176,12 +216,14 @@ def aggregate(out_dir: Path, param: str) -> None:
                 ax.plot(x, [e[f"{m}_median"] for e in es], color=COL[fl], marker="o", ms=3, lw=1.6,
                         label=f"follower {fl} (median)")
                 ax.plot(x, [e[f"{m}_max"] for e in es], color=COL[fl], lw=0.8, ls="--", label=f"follower {fl} (max)")
-                if param == "tau_c":
-                    for lab_, ls_ in (("rule", ":"), ("typ", "-.")):
+                if param in ("tau_c", "tau_c1"):
+                    for lab_, ls_ in (("rule", ":"), ("typ", "-."), ("jrk", "-.")):
                         mark = [e for e in es if e["label"] == lab_]
                         if mark:
                             ax.axvline(mark[0]["x"], color=MUTED, lw=0.8, ls=ls_)
             ax.grid(True, color=GRID, lw=0.6)
+            if PARAMS[param].get("log"):
+                ax.set_xscale("log")
             for sp in ("top", "right"):
                 ax.spines[sp].set_visible(False)
             ax.tick_params(colors=MUTED, labelsize=8)
@@ -189,7 +231,7 @@ def aggregate(out_dir: Path, param: str) -> None:
                 ax.set_ylabel(lab, color=INK, fontsize=9)
             if i == 0:
                 ax.set_title(s, color=INK, fontsize=10, loc="left")
-            if i == len(AGG_METRICS) - 1:
+            if i == len(metrics) - 1:
                 ax.set_xlabel(PARAMS[param]["x_label"], color=INK, fontsize=8)
     axes[0, 0].legend(fontsize=7, frameon=False)
     title = f"{param} sweep"
@@ -197,6 +239,10 @@ def aggregate(out_dir: Path, param: str) -> None:
         title += " (dotted: worst-case rule (N2.6); dash-dot: typical rule (N2.8))"
     elif param == "omega":
         title += " (tau_c from the typical rule (N2.8) at each omega)"
+    elif param == "tau_c1":
+        title += " (C1; dash-dot: jerk rule, note 4 §5)"
+    elif param in ("omega_a", "fade", "omega_c1"):
+        title += " (C1, maths note 4; tau_c from the jerk rule)"
     fig.suptitle(title, color=INK, fontsize=10, x=0.01, ha="left")
     fig.tight_layout()
     name = f"{param}_sweep.png"

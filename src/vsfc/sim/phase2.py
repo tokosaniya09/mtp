@@ -9,7 +9,8 @@ observer it reproduces Phase 1 exactly (tested). What changes:
 - [Eng] discrete events between RK4 steps: visibility (paper draft eq. (7)) from a visibility model, handovers,
   UWB samples (eqs. (8)-(9)) at the sensor rate, held between samples; in scenario B a sample is flagged
   non-line-of-sight when the visibility model reports the direct path obstructed (D52 (4));
-- [Eng] camera: exact e and e_dot while visible (D15 "exact"), as in Phase 1.
+- [Eng] camera: exact e and e_dot while visible (D15 "exact"), as in Phase 1;
+- [Eng] D72: an estimator with `after_uwb` (Kalman baseline) applies each UWB sample to its state right away.
 
 Plant-agnostic pieces (controller, estimator, sensor models) are passed in; this module only wires them.
 """
@@ -100,6 +101,9 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
             nlos = bool(obstructed(x[0:3], p_i + system.h_i)) if obstructed is not None else False
             d, b = uwb.measure(x_star * (e + s_star), R_j, nlos=nlos)  # r = {}^v q_ij = x* s (eq. (2), footnote 1)
             estimator.uwb_sample(d, b, R_j)
+            after = getattr(estimator, "after_uwb", None)              # Kalman baseline (D72): discrete update
+            if after is not None:
+                x[sl] = after(x[sl])
         theta, omega = system.attitude(x)
         c = controller.step(estimator.delta(x[sl], e if vis else None), theta, omega)
         MU[i], FT[i], U[i] = c.mu, c.f_T, c.u
@@ -116,4 +120,13 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
 
         x = rk4_step(f, t[i], x, h, system.post_step)
     return Phase2Trajectory(t=t, e=E, v_ij=V, e_hat=Z[:, 0:3], v_hat=Z[:, 3:6], zeta_hat=Z[:, 6], visible=VIS,
-                            mu=MU, x_star=x_star, omega_b=W, f_T=FT, u=U, a_hat=Z[:, 7:10] if n_z > 7 else None)
+                            mu=MU, x_star=x_star, omega_b=W, f_T=FT, u=U, a_hat=_a_hat(estimator, Z, n_z))
+
+
+def _a_hat(estimator, Z: np.ndarray, n_z: int) -> np.ndarray | None:
+    """Leader-acceleration estimate from the recorded estimator states: C1 slots 7:10 (D63), or where the
+    estimator says (`a_slice`, Kalman baseline D72; None if it has none)."""
+    if hasattr(estimator, "a_slice"):
+        sl = estimator.a_slice
+        return None if sl is None else Z[:, sl]
+    return Z[:, 7:10] if n_z > 7 else None

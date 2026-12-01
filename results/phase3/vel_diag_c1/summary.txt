@@ -1,0 +1,10 @@
+velocity-error diagnostic, scenario A5, method ours_c1, paper controller, omega 1.5, tau_c held at the zeta-0.5 default; median [max] over seeds. v_start = velocity error at gap start (max over gaps), v_rise = largest rise within a gap, vel = velocity error max while hidden (m/s); est = position estimation error max while hidden, extra = extra formation error max (m); v_tc = velocity error at tau_c (m/s), t_peak = median time of the velocity peak after the gap starts (s)
+
+f2 default   n=5 tau_c 1.04: v_start 0.128 [0.180]  v_rise 0.394 [0.463]  vel 0.527 [0.550]  est 0.353 [0.365]  extra 0.004 [0.068]  v_tc 0.338 [0.370]  t_peak 3.075 [3.875]
+f2 noisefree n=5 tau_c 1.04: v_start 0.128 [0.180]  v_rise 0.212 [0.276]  vel 0.338 [0.370]  est 0.223 [0.256]  extra 0.000 [0.086]  v_tc 0.338 [0.370]  t_peak 2.425 [3.650]
+f2 lowzeta   n=5 tau_c 1.04: v_start 0.009 [0.013]  v_rise 0.340 [0.406]  vel 0.353 [0.410]  est 0.319 [0.342]  extra 0.105 [0.156]  v_tc 0.015 [0.019]  t_peak 3.900 [4.625]
+f2 floor     n=5 tau_c 1.04: v_start 0.008 [0.011]  v_rise 0.007 [0.010]  vel 0.015 [0.016]  est 0.010 [0.013]  extra 0.000 [0.005]  v_tc 0.015 [0.016]  t_peak 1.919 [2.925]
+f3 default   n=5 tau_c 1.04: v_start 0.020 [0.028]  v_rise 0.465 [0.515]  vel 0.488 [0.532]  est 0.353 [0.371]  extra 0.089 [0.537]  v_tc 0.269 [0.314]  t_peak 3.725 [3.750]
+f3 noisefree n=5 tau_c 1.04: v_start 0.020 [0.028]  v_rise 0.281 [0.321]  vel 0.307 [0.341]  est 0.138 [0.161]  extra 0.092 [0.519]  v_tc 0.269 [0.314]  t_peak 3.800 [4.999]
+f3 lowzeta   n=5 tau_c 1.04: v_start 0.001 [0.001]  v_rise 0.357 [0.408]  vel 0.358 [0.409]  est 0.322 [0.342]  extra 0.080 [0.118]  v_tc 0.011 [0.012]  t_peak 3.900 [4.625]
+f3 floor     n=5 tau_c 1.04: v_start 0.001 [0.001]  v_rise 0.011 [0.013]  vel 0.012 [0.014]  est 0.006 [0.006]  extra 0.004 [0.021]  v_tc 0.011 [0.013]  t_peak 3.800 [4.999]

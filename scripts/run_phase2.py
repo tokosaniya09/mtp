@@ -10,6 +10,8 @@ always (ours with full visibility: the reference for the extra formation error, 
 Option C1 (D63, maths note 4): ours_c1 / no_calib_c1 = leader-acceleration filter while visible (N4.1) and the
 acceleration-aware hidden estimator (N4.2)-(N4.3); settings --omega-a, --fade, --omega-v, --jerk. 'ours' is the
 note 2 estimator (constant-velocity leader while hidden) until C1 is final.
+Kalman filter baseline (D72, maths note 6): kf (constant-acceleration model) / kf_cv (constant-velocity model);
+settings --kf-q, --kf-q-cv.
 
 Run (PowerShell), one follower per process, in the background for long runs:
     .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --follower 2 --out gap5_f2
@@ -46,6 +48,7 @@ from vsfc.controllers.thrust_mapping import ReferenceGenerator  # noqa: E402
 from vsfc.acceleration_filter import AccelerationFilter       # noqa: E402
 from vsfc.hidden_estimator import (AccelHiddenEstimator, TwoStageHiddenEstimator, switch_time,  # noqa: E402
                                    switch_time_jerk, switch_time_typical)
+from vsfc.kalman_baseline import KalmanBaselineEstimator      # noqa: E402
 from vsfc.observer import AdaptiveVelocityObserver            # noqa: E402
 from vsfc.rl.offpolicy_irl import policy                      # noqa: E402
 from vsfc.sim.cascade import CascadeSystem                    # noqa: E402
@@ -61,12 +64,14 @@ METHODS = {"ours": ("two_stage", True), "no_calib": ("two_stage", False), "predi
            "frozen": ("frozen", True), "always": ("two_stage", True),
            "ours_c1": ("two_stage", True), "no_calib_c1": ("two_stage", False)}
 C1_METHODS = ("ours_c1", "no_calib_c1")
+KF_METHODS = {"kf": "ca", "kf_cv": "cv"}        # Kalman filter baseline (D72, maths note 6): method -> model
 # validated categorical slots 1-5 (light), dataviz palette; colour follows the method, never its rank
 # (C1 variants share their parent's colour with a distinct dash; diagnostic figures only)
 COLORS = {"ours": "#2a78d6", "no_calib": "#eb6834", "predict": "#1baf7a", "frozen": "#eda100", "always": "#e87ba4",
-          "ours_c1": "#2a78d6", "no_calib_c1": "#eb6834"}
+          "ours_c1": "#2a78d6", "no_calib_c1": "#eb6834", "kf": "#7d55c7", "kf_cv": "#7d55c7"}
 STYLES = {"ours": "-", "no_calib": "--", "predict": "-.", "frozen": ":", "always": (0, (1, 1)),
-          "ours_c1": (0, (6, 2)), "no_calib_c1": (0, (2, 2, 6, 2))}
+          "ours_c1": (0, (6, 2)), "no_calib_c1": (0, (2, 2, 6, 2)), "kf": (0, (4, 1, 1, 1)),
+          "kf_cv": (0, (8, 2, 1, 2))}
 INK, MUTED, GRID, SHADE = "#2b2b2a", "#6b6a64", "#e6e5e0", "#f0efec"
 
 
@@ -80,6 +85,8 @@ def build(args, method, case, fol, scen=None):
     tau_c = getattr(args, "tau_c", None)
     if method in C1_METHODS:
         return (ctrl, *_build_c1(args, method, case, fol, scen, tau_c))
+    if method in KF_METHODS:
+        return (ctrl, _build_kf(args, method, case, fol), *_sensors(args, method, scen), float("nan"))
     if tau_c is None and getattr(args, "tau_rule", "typical") == "worst":           # (N2.6), worst case
         w_bar = np.linalg.norm(fol.delta) * np.deg2rad(args.design_angle_deg) + args.range_sigma
         tau_c = switch_time(args.omega, args.zeta, w_bar)
@@ -113,6 +120,16 @@ def _build_c1(args, method, case, fol, scen, tau_c):
     return (est, *_sensors(args, method, scen), hid.tau_c)
 
 
+def _build_kf(args, method, case, fol):
+    """Kalman filter baseline (D72, maths note 6): 'kf' constant acceleration (q = --kf-q, m^2/s^5), 'kf_cv'
+    constant velocity (q = --kf-q-cv, m^2/s^3); UWB noise from the sensor settings (N6.3); our bias calibration."""
+    model = KF_METHODS[method]
+    q = args.kf_q if model == "ca" else args.kf_q_cv
+    return KalmanBaselineEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), fol.s_star, fol.x_star,
+                                   fol.mass, case.g, model=model, q=q, sigma_d=args.range_sigma,
+                                   sigma_theta=np.deg2rad(args.dir_sigma_deg), h=args.h, p0=(0.1, 0.2, args.zeta))
+
+
 def _sensors(args, method, scen):
     """(UWB sensor, visibility model) for a run."""
     uwb = UWBSensor(range_sigma=args.range_sigma, dir_sigma=np.deg2rad(args.dir_sigma_deg),
@@ -141,6 +158,7 @@ def summarise(tr, ref, clearance=None):
     row = {"est_pos_max_hidden": tr.est_pos_error[hidden].max() if hidden.any() else 0.0,
            "est_pos_mean_hidden": tr.est_pos_error[hidden].mean() if hidden.any() else 0.0,
            "est_vel_max_hidden": tr.est_vel_error[hidden].max() if hidden.any() else 0.0,
+           "est_vel_slow_max_hidden": slow_velocity_error(tr)[hidden].max() if hidden.any() else 0.0,
            "form_max": tr.formation_error.max(), "form_rms": float(np.sqrt(np.mean(tr.formation_error ** 2))),
            "n_gaps": len(gaps), "hidden_total": float(np.sum(lengths)), "gap_max": max(lengths, default=0.0),
            "visible_between_min": min(between, default=0.0)}
@@ -151,6 +169,20 @@ def summarise(tr, ref, clearance=None):
         row["min_clearance"] = float(clearance.min())
     row.update(smoothness(tr, ref, hidden))
     return row
+
+
+SLOW_TAU = 1.0   # s, [Eng] (D64): low-pass time constant of the 'slow' velocity error, about the controller's
+                 # faster closed-loop time constant (poles -0.26, -0.82 1/s, Phase 1.5)
+
+
+def slow_velocity_error(tr, tau: float = SLOW_TAU) -> np.ndarray:
+    """||LPF(v_ij - v_hat)|| (m/s), first-order low-pass with time constant tau applied per axis over the whole run
+    (exact discrete form on the step grid). D61/D63: the formation follows the slow part of the velocity error;
+    zero-mean noise is filtered out by the closed loop."""
+    from scipy.signal import lfilter
+    a = np.exp(-(tr.t[1] - tr.t[0]) / tau)
+    y = lfilter([1.0 - a], [1.0, -a], tr.v_ij - tr.v_hat, axis=0)      # y_k = a y_(k-1) + (1 - a) x_k, y_(-1) = 0
+    return np.linalg.norm(y, axis=1)
 
 
 def smoothness(tr, ref, hidden):
@@ -265,6 +297,10 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--omega-v", type=float, default=2.0, help="C1: visible acceleration filter speed, 1/s [Eng]")
     ap.add_argument("--jerk", type=float, default=None,
                     help="C1: design jerk for the tau_c rule (note 4 K-f), m/s^3; default zeta x 1 rad/s [Eng]")
+    ap.add_argument("--kf-q", type=float, default=0.04,
+                    help="kf: jerk PSD, m^2/s^5 (note 6 §6; tuned by sweep.py --param kf_q)")
+    ap.add_argument("--kf-q-cv", type=float, default=0.04,
+                    help="kf_cv: acceleration PSD, m^2/s^3 (note 6 §6; tuned by sweep.py --param kf_q_cv)")
     ap.add_argument("--outer-weights", default=None,
                     help="outer-loop weights .npz (default: the paper controller, results/phase1_5; D60 stiff: q_trial)")
     ap.add_argument("--seed", type=int, default=0)

@@ -21,6 +21,8 @@ Run (PowerShell; keep the laptop plugged in):
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --methods always,predict,frozen --workers 7
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --aggregate
 Later: --methods ours,no_calib (same command otherwise).
+Kalman filter baseline (D72, maths note 6): --methods kf,kf_cv, process noise from run_phase2 --kf-q / --kf-q-cv
+defaults, which are set to the tuned values (sweep.py --param kf_q / kf_q_cv) before this runs.
 """
 
 from __future__ import annotations
@@ -48,7 +50,7 @@ SETS = {
     "robust": {"zeta": 0.5, "scenarios": ("A2", "A5"), "controllers": ("paper", "stiff")},
 }
 FOLLOWERS = (2, 3)
-METHOD_ORDER = ("always", "ours", "no_calib", "predict", "frozen")
+METHOD_ORDER = ("always", "ours", "no_calib", "kf", "kf_cv", "predict", "frozen")
 STIFF_Q = 160
 
 
