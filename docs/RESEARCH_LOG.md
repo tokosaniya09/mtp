@@ -79,6 +79,7 @@ Framing:
 
 | # | Date | Decision | Why | Impact | Status |
 |---|---|---|---|---|---|
+| D74 | 2026-12-02 | **Plan to the presentation on 2026-12-07 (user decision): run the 30-seed final statistics of C1 at its D63 starting values right after the KF runs, instead of the C1 tuning sweeps; tuning, camera-noise check, Gazebo and writing move to after 12-07** | The user presents on 12-07 and needs real final results; the four tuning sweeps would take ~8 h of CPU and only polish C1 (untuned C1 already cut the extra formation error ~10x, D66); without a 30-seed run of our method there is no final comparison table | `final_stats.py` gains ours_c1 / no_calib_c1 (METHOD_ORDER, tau_c recorded); checked without simulating (main B2T/A5 paper tau_c 1.41 s, robust stiff 1.04 s). Presentation numbers for C1 are labelled "before final tuning"; after tuning, 'ours' is rerun on seeds 100-129 for the paper (~6 h). Plan table in Current status (hand-over) | Running (KF), queued (ours_c1) |
 | D73 | 2026-12-02 | **KF process noise chosen: kf q = 0.013 m^2/s^5, kf_cv q = 0.13 m^2/s^3** (user delegated the choice). Rule as for omega (D58): best worst-seed extra formation error without paying heavily in smoothness, judged on the merged 7-value sweeps (seeds 0-4, 8 scenario/follower rows; register §6e K7) | kf: 0.013 gives the lowest worst-seed formation error (0.134 m; flat above), estimation within ~0.02 m of the best (0.334 vs 0.313 m worst seed), command rate 10.7 N/s median. kf_cv has no interior optimum: formation keeps improving to the grid edge 0.4 (0.141 m) but at 49 N/s median command rate and the worst estimation (0.452 m); 0.13 is within 0.06 m of that formation error (0.200 m) with better estimation (0.384 m) and ~half the roughness (28 N/s). kf is the strong KF baseline at its formation optimum; kf_cv (the A7-style model) is tuned by the same smoothness-weighted rule as ours | `run_phase2.py` defaults --kf-q 0.013, --kf-q-cv 0.13; the 30-seed KF runs use them. Paper: state the rule and that kf_cv at 0.4 would lower its worst-seed formation error by ~0.06 m at ~2x roughness | Done |
 | D72 | 2026-12-01 | **Kalman filter baseline added to the final comparison; venue confirmed as a journal (user decisions).** (1) The user confirmed the target is a journal (IEEE Trans. Cybernetics, D36), not a conference. (2) New baselines 'kf' (constant-acceleration model, white jerk) and 'kf_cv' (constant-velocity model): continuous-discrete Kalman filter that fuses the camera while visible, the bias-corrected UWB position (N2.1) always, with the converted-measurement covariance (N6.3), and the follower IMU as input; same controller interface and handovers as ours; process noise tuned on seeds 0-4 with the same budget as omega (D56/D58). Maths note 6 (`docs/phase3_maths_note6.md`). (3) Camera noise (K-c) deferred (user). (4) "Points to mention in the paper and the presentation" list started in `docs/paper_outline.md` (P1 = this comparison) | Robustness review 2026-12-01: the final statistics (D62) had only trivial baselines (frozen, predict), although the plan (Research goals: "Kalman filter with UWB/IMU") required a tuned Kalman baseline; a reviewer's first question would be "why not a Kalman filter?" | Two more methods in `final_stats.py` (600 jobs each, ~3 h each at 7 workers) after the robust baselines finish; tuning sweep first; if the KF beats ours, the method or the framing changes (note 6 §8) | User approved both variants 2026-12-01. Built: `src/vsfc/kalman_baseline.py`, `after_uwb` hook in `sim/phase2.py`, methods kf / kf_cv in `run_phase2.py` (--kf-q, --kf-q-cv), sweeps kf_q / kf_q_cv in `sweep.py`, `final_stats.py` / `stat_tests.py` method lists; 13 tests in `tests/test_kalman_baseline.py` (T-K1..T-K6: Van Loan to 1e-12, UWB covariance vs sensor, NEES 8.3-9.5 / 5.7-6.3 vs 9 / 6, full visibility identical to ours); 320 tests pass. Tuning sweeps running (results/phase3/kf_q, kf_q_cv). First observation (one 12 s smoke run, A2 f2 seed 0, q 0.04): estimation error while hidden 0.17 m (kf) / 0.21 m (kf_cv), but command roughness mu-rate RMS 15-17 N/s vs ~1.4 N/s for ours at omega 1.5 (D57): the discrete update steps the estimate at every UWB sample |
 | D71 | 2026-12-01 | **M.Tech thesis draft started as an online document (user decision)**: "M.Tech Thesis: Occlusion-Resilient Multi-Modal Perception for Vision-Based Quadrotor Formation Control" (online doc, ID GH9QkmXbK42nEdapHM8zRv). Front matter, Chapters 1-8, references, appendices; completed work written from this log, results_register.md, maths notes 2-5 and paper/01-03; unfinished work as [PLACEHOLDER] (final 30-seed statistics, C1 tuning, A5 consistency check, Gazebo + PX4 SITL, figures, front-matter details). Figure 7.1 (omega trade-off, A5 f2) drawn from results/phase3/omega/summary.txt | User asked to start writing the thesis on the completed work with placeholders for work in progress; chose an online document over LaTeX or Markdown in the repo | The paper drafts (paper/, Markdown, D42) stay the source for the journal paper; thesis text lives outside the repo, so fill the placeholders there as results arrive. Corollary 1 is stated for typical noise only (D69, D70) | Started 2026-12-01 |
@@ -462,21 +463,33 @@ Phase 0.1 equation map (`docs/equation_map.md`), 2026-11-10: eqs. (1)–(42) map
   - [ ] Optional: field-of-view check in scenario A (E28: timetable visibility has none).
   - [ ] Gazebo + PX4 SITL (D51), after the method is final; recheck roughness with motor dynamics and sensor noise.
 
-**Hand-over, 2026-12-02 00:45 (for the next session):**
-- Nothing running. All tuning sweeps finished (driver exit 0; kf_q_low 01:18, kf_q_cv_low 03:00 on 2026-12-02);
-  results in register §6e K6.
-- Done 2026-12-02: 7 q values per model merged (register §6e K7), q chosen (D73: kf 0.013, kf_cv 0.13), set as
-  the `run_phase2 --kf-q / --kf-q-cv` defaults. **Running since 2026-12-02 15:57 (user OK, charger in):**
-  `final_stats.py --methods kf,kf_cv --workers 7` (1200 jobs, main + robust), via a wrapper holding
-  ES_SYSTEM_REQUIRED; log `results/phase3/final/run_kf.log`. If it stops: rerun the same command (finished jobs
-  are skipped), then `final_stats.py --aggregate`.
-- After that: C1 tuning sweep (D64), freeze C1 as 'ours', 30-seed ours / no_calib, `stat_tests.py`, camera-noise
-  check (K-c, deferred), writing, Gazebo + PX4.
+**PLAN TO THE PRESENTATION ON 2026-12-07 (D74, user decision 2026-12-02; stick to it):**
+
+| When | What | Status / how to start |
+|---|---|---|
+| 2026-12-02 15:57 -> ~03:00 on 12-03 | 30-seed Kalman filter runs (kf, kf_cv; 1200 jobs) | Running. Log `results/phase3/final/run_kf.log`. If it stops: `.\.venv\Scripts\python.exe scripts\final_stats.py --methods kf,kf_cv --workers 7` (finished jobs skipped) |
+| ~03:00 -> ~09:00 on 12-03 | 30-seed run of our method C1 ('ours_c1', D63 starting values omega_a 0.75, fade 0.2, jerk-rule tau_c; 600 jobs) **instead of the C1 tuning sweep** | Queued: a watcher starts it when all 1200 KF files exist and the KF job has exited (not if the KF job died early). Logs `results/phase3/final/chain_ours_c1.log`, `run_ours_c1.log`. Manual start: `.\.venv\Scripts\python.exe scripts\final_stats.py --methods ours_c1 --workers 7` |
+| 12-03 to 12-04 | Statistics and the final comparison table: ours_c1 vs kf / kf_cv vs predict / frozen (`final_stats.py --aggregate`, `stat_tests.py --reference ours_c1`); results register §6d | After the run |
+| 12-04 to 12-06 | Plain-language explainer for the user, then slides with real figures; walk the user through the method | After the table |
+| After 12-07 | C1 tuning sweeps (D64), rerun 30-seed 'ours' with tuned values for the paper; no_calib ablation; camera-noise check (K-c); Gazebo + PX4 (D51); paper writing | Not before the presentation |
+
+Presentation numbers for C1 are labelled "before final tuning".
+
+**Hand-over, 2026-12-02 (for the next session):**
+- KF q chosen (D73: kf 0.013, kf_cv 0.13), committed and pushed (931334f).
+- Running and queued: see the plan above. The omega_a sweep watcher queued at 17:30 was cancelled before it
+  started anything (D74).
+- C1 tuning sweep (D64), for after 12-07. Checked 2026-12-02 without
+  simulating: every value of omega_a, omega_c1, fade, tau_c1 reaches the C1 estimator; jerk-rule tau_c 1.39-1.46 s
+  at zeta 0.2. Order, one at a time, defaults updated to each winner before the next (as D54-D58): omega_a ->
+  omega_c1 -> fade -> tau_c1 (checks the jerk rule, K-f). Rule as D58/D73: worst-seed extra formation error,
+  estimation and slow velocity error, smoothness (D57), note 5's T_min. Each sweep: `sweep.py --param <p>
+  --workers 7` then `--param <p> --aggregate`; ~1.5-2 h each (tau_c1 ~3 h, 7 runs per job).
 - Working practice learnt 2026-12-01: ask the user before starting any run; keep the charger in (the connector
   drops: power changes 21:09-21:18 and 00:09-00:30); a sleep the user or an app requests kills the jobs even with
   ES_SYSTEM_REQUIRED (E32, E34); at most ~8 workers in total (13 on 8 threads slowed runs 4-5x); check line endings
   (`file`) before scripted rewrites (E33); no tool attribution in tracked files.
-- Not committed: this hand-over, register §6d-6e, kf_q / kf_q_cv summaries (commit with the low-value results).
+- Not committed: this plan and hand-over (D74), `final_stats.py` accepts ours_c1 / no_calib_c1.
 
 **Planned phases:** 0 Scoping/setup (done) → 1 Faithful reproduction (done) → 2 Our contribution (done) → 3 Evaluation and writing (current).
 

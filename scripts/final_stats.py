@@ -50,7 +50,9 @@ SETS = {
     "robust": {"zeta": 0.5, "scenarios": ("A2", "A5"), "controllers": ("paper", "stiff")},
 }
 FOLLOWERS = (2, 3)
-METHOD_ORDER = ("always", "ours", "no_calib", "kf", "kf_cv", "predict", "frozen")
+METHOD_ORDER = ("always", "ours_c1", "no_calib_c1", "ours", "no_calib", "kf", "kf_cv", "predict", "frozen")
+# 'ours_c1' (C1, D63) at its D63 starting values runs before the C1 tuning (D74, presentation 2026-12-07);
+# after tuning it is rerun as the paper's final 'ours'.
 STIFF_Q = 160
 
 
@@ -84,7 +86,7 @@ def run_job(job):
     ctrl, est, uwb, vis, tau_c = rp.build(args, method, case, fol, scen)
     row = {"set": set_name, "scenario": scenario, "follower": follower, "controller": controller, "seed": seed,
            "method": method, "zeta": SETS[set_name]["zeta"], "omega": args.omega,
-           "tau_c": tau_c if method in ("ours", "no_calib") else float("nan"), "diverged": 0, "failure": ""}
+           "tau_c": tau_c if method in ("ours", "no_calib", "ours_c1", "no_calib_c1") else float("nan"), "diverged": 0, "failure": ""}
     try:
         tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
     except ValueError as exc:                                     # formation lost (E28)
