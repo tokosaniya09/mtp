@@ -98,6 +98,37 @@ visible); base paper's controller (D50 (a)) unless stated.
 | T10 | Formation under D69 noise: worst case 11 deg certifies nothing; typical noise certifies zeta 0.2 (note 2: both controllers, f2/f3 <= 6.7/6.2 m (q 10), 4.8/3.6 m (q 160); C1: q 160 only, 8.6/7.2 m); zeta 0.5 only note 2 + q 160 f3 (7.1 m) | see file | `results/phase3/proof/formation_d69.txt` | `scripts\proof_formation.py --formation` | D70 |
 | T3 | Bounds checked against direct simulation of the error equations | simulated <= 68 % (note 2) / 45 % (C1) of the hidden-interval bound | `tests/test_proof_constants.py` | pytest | D65 |
 
+## 6d. Final statistics, baselines (30 held-out seeds 100-129; D62; finished 2026-12-01 20:47)
+
+Set-up as D62: main set = paper controller, zeta 0.2, scenarios A2, A5, B1, B2, B1T, B2T; robust set = zeta 0.5,
+A2, A5, paper and stiff (q 160) controllers; followers 2 and 3; T 50 s. Methods always, predict, frozen (1800 runs:
+main 1080, robust 720). 'extra' = formation error max minus the always-visible run's, same seed. Median [worst seed].
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| F1 | Simple baselines fail in long gaps: 5 s gaps add ~1-1.6 m formation error (slow leader), 2.5-4.2 m (fast leader) | main A5 extra: predict 1.16 [1.72] (f2) / 1.00 [1.55] (f3), frozen 1.65 [2.81] / 1.45 [2.64] m; robust A5 paper: predict 2.82 / 2.50, frozen 4.17 / 3.54 m | `results/phase3/final/main/`, `robust/` summary (untracked jobs) | `scripts\final_stats.py --aggregate` | D62 |
+| F2 | Short gaps are harmless even for the baselines | main A2 extra 0.08-0.14 m [0.27] | same | same | D62 |
+| F3 | 'frozen' loses formation (camera domain left, E28) with the fast leader in 5 s gaps | robust A5: 3/30 (paper f2, f3), 2-3/30 (stiff); predict 0/30 | same | same | D62, E28 |
+| F4 | The stiff controller does not rescue the baselines in long gaps: the error comes from the estimate | robust A5 stiff extra: predict 3.16 / 3.01 m, frozen 3.77 / 3.78 m | same | same | D60 |
+| F5 | Turns while hidden are the hard case | B2T extra ~1.0 m (predict and frozen, both followers); B1T 0.08-0.28 m [0.87-1.68] | same | same | D53 |
+| F6 | B2 (straight route past the building) hides the leader for one ~11.7 s gap, but the leader flies straight and level in formation, so relative position and velocity do not change: predict and frozen are exact (estimation and extra error 0.000 for all 60 runs). B2 is the "easy" contrast case; our estimator shows ~0.2 m there from UWB noise (Phase 2, P3) | hidden_total 11.67 s per run | job csv files | same | D52, D53, P3 |
+
+## 6e. Kalman filter baseline tuning (D72, maths note 6; seeds 0-4; scenarios A2, A5, B1T, B2T; zeta 0.2; paper controller)
+
+Process noise q on the grid {0.004, 0.013, 0.04, 0.13, 0.4} (kf: jerk PSD m^2/s^5; kf_cv: acceleration PSD m^2/s^3);
+extra values 0.0004, 0.0013 (results/phase3/kf_q_low, kf_q_cv_low, finished 2026-12-02 03:00) because the best
+estimation error sat at the grid edge. Selected (D73): kf q = 0.013, kf_cv q = 0.13. Median [worst seed].
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| K1 | Estimation error while hidden falls with smaller q for both models; best at the grid edge 0.004 | kf: A5 0.22 m, B2T 0.25 m, A2 0.16-0.18 m at q 0.004 (0.38-0.44 m at 0.4); kf_cv: A5 0.23-0.25 m, B2T 0.19-0.24 m at 0.004 | `results/phase3/kf_q/summary.txt`, `kf_q_cv/summary.txt` | `scripts\sweep.py --param kf_q` / `kf_q_cv` (`--aggregate`) | D72 |
+| K2 | The kf (constant-acceleration) extra formation error is small, at or below note 2's | kf A5 extra 0.00-0.05 m [<= 0.21] for all q (note 2 at omega 1.5, same seeds: 0.20-0.22 m, register §5); B1T f2, B2T f2 negative (-0.04 to -0.25 m) | same | same | D72 |
+| K3 | kf_cv needs larger q for formation than for estimation (trade-off) | kf_cv A5 f3 extra 0.25 m at q 0.004 -> 0.10 m at 0.4; B2T f3 0.34 -> 0.05 m | `kf_q_cv/summary.txt` | same | D72 |
+| K4 | Command roughness grows with q; every KF setting is rougher than ours at omega 1.5 (~1.4 N/s, D57), because the discrete update steps the estimate at every UWB sample (note 6 §5.1) | A5 f2 command rate RMS while hidden: kf 8.0 / 12.0 / 17.6 / 26.3 / 38.5 N/s, kf_cv 5.3 / 9.3 / 16.0 / 28.2 / 48.6 N/s for q 0.004 ... 0.4; always-visible 0.08 N/s | same (smoothness block) | same | D72 |
+| K5 | Caveat: the KF's advantage partly comes from fusing the camera velocity x* e_dot, which is exact in this simulator (D15, no camera noise); negative 'extra' errors mean the KF velocity beats the paper's observer that drives the always-visible run. The camera-noise check (K-c, deferred by the user) will test how much of K2 survives | — | note 6 §5 point 4 | — | D72 |
+| K6 | Low q (0.0004, 0.0013): estimation error only slightly better or worse than at 0.004 (minimum near 0.0013-0.004), smoother commands, but clearly worse formation. Worst-seed extra formation error over the 8 scenario/follower rows, per q (0.0004 / 0.0013 / 0.004 / 0.013 / 0.04 / 0.13 / 0.4): kf 0.58 / 0.36 / 0.21 / **0.13** / 0.16 / 0.17 / 0.15 m; kf_cv 0.89 / 0.73 / 0.57 / 0.42 / 0.30 / 0.20 / **0.14** m (kf_cv's best sits at the upper grid edge, where its estimation error is worst (A5 0.38 m) and commands roughest (42-54 N/s)) | command rate RMS A5 f2: kf 3.7 / 5.5 N/s, kf_cv 2.0 / 3.2 N/s at 0.0004 / 0.0013 | `results/phase3/kf_q_low/summary.txt`, `kf_q_cv_low/summary.txt` | `scripts\sweep.py --param kf_q --values 0.0004,0.0013 --out kf_q_low` (and `kf_q_cv`, `--out kf_q_cv_low`) | D72 |
+| K7 | Merged 7-value table, worst of the 8 rows (est. median / est. worst seed / formation median / formation worst seed in m; command rate median over rows in N/s). kf q 0.004: 0.252 / 0.313 / 0.073 / 0.213 / 6.9; **0.013: 0.302 / 0.334 / 0.028 / 0.134 / 10.7**; 0.04: 0.343 / 0.368 / 0.013 / 0.158 / 16.2. kf_cv q 0.013: 0.249 / 0.296 / 0.242 / 0.420 / 9.0; **0.13: 0.350 / 0.384 / 0.137 / 0.200 / 28.3**; 0.4: 0.429 / 0.452 / 0.098 / 0.141 / 49.2. Ours (note 2, omega 1.5, same seeds): 0.315 / 0.339 / 0.429 / 0.535 / ~1.4 | chosen values in bold (D73) | `kf_q/`, `kf_q_low/`, `kf_q_cv/`, `kf_q_cv_low/` summary.txt; `omega/summary.txt` for ours | merge by hand from the four summaries (no script kept) | D73 |
+
 ## 7. Limitations to state (from the record)
 
 | # | Limitation | Source |
@@ -112,6 +143,8 @@ visible); base paper's controller (D50 (a)) unless stated.
 
 ## 8. Still to produce
 
-- Final statistics, 30+ seeds, current settings, with significance tests (the paper's main tables).
-- Rigorous stability proof (note 2 §5.2).
+- Final statistics, 30+ seeds, current settings, with significance tests (the paper's main tables): baselines done
+  (§6d); Kalman baselines after the q choice (§6e); ours (C1) after its tuning sweep (D64).
+- Rigorous stability proof: estimation done (note 5, §6c); formation at zeta 0.2 typical noise only.
+- Camera-noise check (K-c), deferred by the user; needed to qualify K2/K5.
 - Gazebo + PX4 SITL confirmation (D51).

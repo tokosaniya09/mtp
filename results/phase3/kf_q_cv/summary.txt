@@ -1,0 +1,85 @@
+kf_q_cv sweep: median [max] over seeds; est = estimation error max while hidden (m), vel = velocity estimation error max while hidden (m/s), slow = the same after a 1 s low-pass (D64), form = extra formation error max (m)
+
+A2   f2 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.160 [0.221]  vel 0.167 [0.220]  slow 0.101 [0.130]  form 0.004 [0.073]
+A2   f2 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.185 [0.258]  vel 0.207 [0.233]  slow 0.093 [0.112]  form 0.000 [0.019]
+A2   f2 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.230 [0.291]  vel 0.286 [0.295]  slow 0.103 [0.116]  form 0.000 [0.005]
+A2   f2 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.277 [0.332]  vel 0.428 [0.449]  slow 0.127 [0.148]  form 0.000 [0.035]
+A2   f2 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.364 [0.388]  vel 0.680 [0.759]  slow 0.151 [0.189]  form 0.000 [0.087]
+A2   f3 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.176 [0.205]  vel 0.168 [0.216]  slow 0.101 [0.133]  form 0.049 [0.175]
+A2   f3 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.192 [0.252]  vel 0.217 [0.225]  slow 0.093 [0.114]  form 0.014 [0.138]
+A2   f3 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.244 [0.290]  vel 0.276 [0.307]  slow 0.103 [0.123]  form 0.000 [0.106]
+A2   f3 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.290 [0.332]  vel 0.424 [0.459]  slow 0.128 [0.144]  form 0.008 [0.101]
+A2   f3 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.349 [0.387]  vel 0.674 [0.756]  slow 0.170 [0.173]  form 0.036 [0.086]
+A5   f2 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.251 [0.265]  vel 0.246 [0.295]  slow 0.163 [0.217]  form 0.152 [0.254]
+A5   f2 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.229 [0.274]  vel 0.279 [0.282]  slow 0.146 [0.182]  form 0.099 [0.137]
+A5   f2 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.254 [0.311]  vel 0.351 [0.388]  slow 0.142 [0.156]  form 0.000 [0.103]
+A5   f2 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.339 [0.360]  vel 0.494 [0.582]  slow 0.151 [0.174]  form 0.000 [0.080]
+A5   f2 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.386 [0.429]  vel 0.735 [0.916]  slow 0.186 [0.201]  form 0.048 [0.082]
+A5   f3 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.228 [0.299]  vel 0.229 [0.308]  slow 0.154 [0.235]  form 0.253 [0.574]
+A5   f3 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.249 [0.271]  vel 0.249 [0.291]  slow 0.131 [0.198]  form 0.196 [0.420]
+A5   f3 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.256 [0.312]  vel 0.345 [0.378]  slow 0.134 [0.166]  form 0.165 [0.296]
+A5   f3 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.334 [0.364]  vel 0.495 [0.578]  slow 0.149 [0.170]  form 0.137 [0.200]
+A5   f3 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.380 [0.437]  vel 0.738 [0.911]  slow 0.175 [0.200]  form 0.098 [0.126]
+B1T  f2 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.122 [0.183]  vel 0.201 [0.255]  slow 0.115 [0.157]  form 0.007 [0.060]
+B1T  f2 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.156 [0.211]  vel 0.230 [0.290]  slow 0.105 [0.138]  form 0.000 [0.014]
+B1T  f2 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.217 [0.265]  vel 0.296 [0.347]  slow 0.109 [0.148]  form -0.039 [0.002]
+B1T  f2 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.293 [0.346]  vel 0.458 [0.492]  slow 0.142 [0.166]  form -0.035 [0.005]
+B1T  f2 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.372 [0.403]  vel 0.652 [0.685]  slow 0.165 [0.190]  form -0.016 [0.054]
+B1T  f3 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.163 [0.180]  vel 0.232 [0.244]  slow 0.138 [0.152]  form 0.135 [0.236]
+B1T  f3 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.180 [0.207]  vel 0.256 [0.271]  slow 0.111 [0.126]  form 0.129 [0.158]
+B1T  f3 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.244 [0.267]  vel 0.302 [0.351]  slow 0.108 [0.123]  form 0.106 [0.128]
+B1T  f3 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.295 [0.330]  vel 0.448 [0.543]  slow 0.117 [0.161]  form 0.063 [0.125]
+B1T  f3 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.354 [0.440]  vel 0.648 [0.849]  slow 0.147 [0.206]  form 0.088 [0.141]
+B2T  f2 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.194 [0.213]  vel 0.202 [0.229]  slow 0.141 [0.154]  form 0.116 [0.141]
+B2T  f2 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.232 [0.267]  vel 0.238 [0.267]  slow 0.120 [0.137]  form 0.012 [0.044]
+B2T  f2 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.289 [0.324]  vel 0.339 [0.356]  slow 0.116 [0.140]  form -0.053 [-0.023]
+B2T  f2 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.346 [0.375]  vel 0.509 [0.579]  slow 0.134 [0.148]  form -0.109 [-0.078]
+B2T  f2 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.415 [0.452]  vel 0.746 [0.860]  slow 0.165 [0.174]  form -0.147 [-0.129]
+B2T  f3 kf_q_cv 0.004 ( 0.00 m^2/s^3, tau_c   nan s) n=5: est 0.239 [0.263]  vel 0.213 [0.248]  slow 0.129 [0.158]  form 0.340 [0.384]
+B2T  f3 kf_q_cv 0.013 ( 0.01 m^2/s^3, tau_c   nan s) n=5: est 0.245 [0.296]  vel 0.237 [0.280]  slow 0.112 [0.126]  form 0.242 [0.284]
+B2T  f3 kf_q_cv 0.04 ( 0.04 m^2/s^3, tau_c   nan s) n=5: est 0.305 [0.329]  vel 0.335 [0.372]  slow 0.110 [0.135]  form 0.170 [0.209]
+B2T  f3 kf_q_cv 0.13 ( 0.13 m^2/s^3, tau_c   nan s) n=5: est 0.350 [0.384]  vel 0.503 [0.595]  slow 0.130 [0.153]  form 0.107 [0.139]
+B2T  f3 kf_q_cv  0.4 ( 0.40 m^2/s^3, tau_c   nan s) n=5: est 0.429 [0.451]  vel 0.759 [0.806]  slow 0.172 [0.177]  form 0.051 [0.081]
+
+smoothness over the hidden steps (median; ref = always-visible run, same window): mu rate RMS (N/s), body rate RMS (rad/s), torque RMS (N m)
+
+A2   f2 kf_q_cv 0.004: mu_rate 4.269 (ref 0.072)  body_rate 0.0411 (ref 0.0049)  torque 0.02821 (ref 0.00002)
+A2   f2 kf_q_cv 0.013: mu_rate 8.096 (ref 0.072)  body_rate 0.0746 (ref 0.0049)  torque 0.05063 (ref 0.00002)
+A2   f2 kf_q_cv 0.04: mu_rate 14.404 (ref 0.072)  body_rate 0.1300 (ref 0.0049)  torque 0.08721 (ref 0.00002)
+A2   f2 kf_q_cv 0.13: mu_rate 26.137 (ref 0.072)  body_rate 0.2306 (ref 0.0049)  torque 0.15118 (ref 0.00002)
+A2   f2 kf_q_cv  0.4: mu_rate 45.808 (ref 0.072)  body_rate 0.3904 (ref 0.0049)  torque 0.24391 (ref 0.00002)
+A2   f3 kf_q_cv 0.004: mu_rate 4.608 (ref 0.097)  body_rate 0.0276 (ref 0.0042)  torque 0.01899 (ref 0.00002)
+A2   f3 kf_q_cv 0.013: mu_rate 8.755 (ref 0.097)  body_rate 0.0518 (ref 0.0042)  torque 0.03531 (ref 0.00002)
+A2   f3 kf_q_cv 0.04: mu_rate 15.608 (ref 0.097)  body_rate 0.0918 (ref 0.0042)  torque 0.06214 (ref 0.00002)
+A2   f3 kf_q_cv 0.13: mu_rate 28.398 (ref 0.097)  body_rate 0.1646 (ref 0.0042)  torque 0.11011 (ref 0.00002)
+A2   f3 kf_q_cv  0.4: mu_rate 49.834 (ref 0.097)  body_rate 0.2830 (ref 0.0042)  torque 0.18487 (ref 0.00002)
+A5   f2 kf_q_cv 0.004: mu_rate 5.325 (ref 0.076)  body_rate 0.0479 (ref 0.0047)  torque 0.03289 (ref 0.00003)
+A5   f2 kf_q_cv 0.013: mu_rate 9.311 (ref 0.076)  body_rate 0.0834 (ref 0.0047)  torque 0.05689 (ref 0.00003)
+A5   f2 kf_q_cv 0.04: mu_rate 15.969 (ref 0.076)  body_rate 0.1426 (ref 0.0047)  torque 0.09663 (ref 0.00003)
+A5   f2 kf_q_cv 0.13: mu_rate 28.228 (ref 0.076)  body_rate 0.2486 (ref 0.0047)  torque 0.16384 (ref 0.00003)
+A5   f2 kf_q_cv  0.4: mu_rate 48.596 (ref 0.076)  body_rate 0.4129 (ref 0.0047)  torque 0.25775 (ref 0.00003)
+A5   f3 kf_q_cv 0.004: mu_rate 5.732 (ref 0.101)  body_rate 0.0330 (ref 0.0042)  torque 0.02281 (ref 0.00002)
+A5   f3 kf_q_cv 0.013: mu_rate 10.048 (ref 0.101)  body_rate 0.0585 (ref 0.0042)  torque 0.04032 (ref 0.00002)
+A5   f3 kf_q_cv 0.04: mu_rate 17.287 (ref 0.101)  body_rate 0.1006 (ref 0.0042)  torque 0.06895 (ref 0.00002)
+A5   f3 kf_q_cv 0.13: mu_rate 30.630 (ref 0.101)  body_rate 0.1768 (ref 0.0042)  torque 0.11930 (ref 0.00002)
+A5   f3 kf_q_cv  0.4: mu_rate 52.818 (ref 0.101)  body_rate 0.2981 (ref 0.0042)  torque 0.19434 (ref 0.00002)
+B1T  f2 kf_q_cv 0.004: mu_rate 3.137 (ref 0.136)  body_rate 0.0433 (ref 0.0108)  torque 0.02959 (ref 0.00009)
+B1T  f2 kf_q_cv 0.013: mu_rate 6.361 (ref 0.136)  body_rate 0.0664 (ref 0.0108)  torque 0.04575 (ref 0.00009)
+B1T  f2 kf_q_cv 0.04: mu_rate 12.235 (ref 0.136)  body_rate 0.1127 (ref 0.0107)  torque 0.07768 (ref 0.00009)
+B1T  f2 kf_q_cv 0.13: mu_rate 23.544 (ref 0.136)  body_rate 0.2058 (ref 0.0107)  torque 0.13902 (ref 0.00009)
+B1T  f2 kf_q_cv  0.4: mu_rate 42.512 (ref 0.138)  body_rate 0.3589 (ref 0.0109)  torque 0.22831 (ref 0.00009)
+B1T  f3 kf_q_cv 0.004: mu_rate 3.591 (ref 0.190)  body_rate 0.0224 (ref 0.0097)  torque 0.01492 (ref 0.00015)
+B1T  f3 kf_q_cv 0.013: mu_rate 7.212 (ref 0.190)  body_rate 0.0424 (ref 0.0097)  torque 0.02956 (ref 0.00015)
+B1T  f3 kf_q_cv 0.04: mu_rate 13.669 (ref 0.189)  body_rate 0.0797 (ref 0.0097)  torque 0.05514 (ref 0.00015)
+B1T  f3 kf_q_cv 0.13: mu_rate 26.018 (ref 0.189)  body_rate 0.1503 (ref 0.0097)  torque 0.10217 (ref 0.00015)
+B1T  f3 kf_q_cv  0.4: mu_rate 46.617 (ref 0.188)  body_rate 0.2651 (ref 0.0096)  torque 0.17432 (ref 0.00015)
+B2T  f2 kf_q_cv 0.004: mu_rate 5.900 (ref 0.083)  body_rate 0.0523 (ref 0.0066)  torque 0.03630 (ref 0.00006)
+B2T  f2 kf_q_cv 0.013: mu_rate 10.054 (ref 0.083)  body_rate 0.0895 (ref 0.0066)  torque 0.06131 (ref 0.00006)
+B2T  f2 kf_q_cv 0.04: mu_rate 16.939 (ref 0.083)  body_rate 0.1507 (ref 0.0066)  torque 0.10181 (ref 0.00006)
+B2T  f2 kf_q_cv 0.13: mu_rate 29.420 (ref 0.083)  body_rate 0.2594 (ref 0.0066)  torque 0.17027 (ref 0.00006)
+B2T  f2 kf_q_cv  0.4: mu_rate 49.866 (ref 0.083)  body_rate 0.4270 (ref 0.0066)  torque 0.26567 (ref 0.00006)
+B2T  f3 kf_q_cv 0.004: mu_rate 6.338 (ref 0.121)  body_rate 0.0370 (ref 0.0062)  torque 0.02560 (ref 0.00013)
+B2T  f3 kf_q_cv 0.013: mu_rate 10.815 (ref 0.121)  body_rate 0.0635 (ref 0.0062)  torque 0.04357 (ref 0.00013)
+B2T  f3 kf_q_cv 0.04: mu_rate 18.244 (ref 0.121)  body_rate 0.1074 (ref 0.0062)  torque 0.07305 (ref 0.00013)
+B2T  f3 kf_q_cv 0.13: mu_rate 31.741 (ref 0.121)  body_rate 0.1864 (ref 0.0062)  torque 0.12467 (ref 0.00013)
+B2T  f3 kf_q_cv  0.4: mu_rate 53.954 (ref 0.121)  body_rate 0.3109 (ref 0.0062)  torque 0.20136 (ref 0.00013)

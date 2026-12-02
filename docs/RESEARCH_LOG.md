@@ -1,6 +1,6 @@
 # Research Log — Occlusion-Resilient Multi-Modal Perception for Vision-Based Quadrotor Formation Control
 
-Last updated: 2026-11-28
+Last updated: 2026-12-02
 
 This is the canonical research log (decision D12). It continues the earlier external notes (snapshot of 2026-11-10).
 Labels: **[Paper]** base paper's method · **[Eng]** our engineering decision · **[Ours]** our contribution.
@@ -79,6 +79,7 @@ Framing:
 
 | # | Date | Decision | Why | Impact | Status |
 |---|---|---|---|---|---|
+| D73 | 2026-12-02 | **KF process noise chosen: kf q = 0.013 m^2/s^5, kf_cv q = 0.13 m^2/s^3** (user delegated the choice). Rule as for omega (D58): best worst-seed extra formation error without paying heavily in smoothness, judged on the merged 7-value sweeps (seeds 0-4, 8 scenario/follower rows; register §6e K7) | kf: 0.013 gives the lowest worst-seed formation error (0.134 m; flat above), estimation within ~0.02 m of the best (0.334 vs 0.313 m worst seed), command rate 10.7 N/s median. kf_cv has no interior optimum: formation keeps improving to the grid edge 0.4 (0.141 m) but at 49 N/s median command rate and the worst estimation (0.452 m); 0.13 is within 0.06 m of that formation error (0.200 m) with better estimation (0.384 m) and ~half the roughness (28 N/s). kf is the strong KF baseline at its formation optimum; kf_cv (the A7-style model) is tuned by the same smoothness-weighted rule as ours | `run_phase2.py` defaults --kf-q 0.013, --kf-q-cv 0.13; the 30-seed KF runs use them. Paper: state the rule and that kf_cv at 0.4 would lower its worst-seed formation error by ~0.06 m at ~2x roughness | Done |
 | D72 | 2026-12-01 | **Kalman filter baseline added to the final comparison; venue confirmed as a journal (user decisions).** (1) The user confirmed the target is a journal (IEEE Trans. Cybernetics, D36), not a conference. (2) New baselines 'kf' (constant-acceleration model, white jerk) and 'kf_cv' (constant-velocity model): continuous-discrete Kalman filter that fuses the camera while visible, the bias-corrected UWB position (N2.1) always, with the converted-measurement covariance (N6.3), and the follower IMU as input; same controller interface and handovers as ours; process noise tuned on seeds 0-4 with the same budget as omega (D56/D58). Maths note 6 (`docs/phase3_maths_note6.md`). (3) Camera noise (K-c) deferred (user). (4) "Points to mention in the paper and the presentation" list started in `docs/paper_outline.md` (P1 = this comparison) | Robustness review 2026-12-01: the final statistics (D62) had only trivial baselines (frozen, predict), although the plan (Research goals: "Kalman filter with UWB/IMU") required a tuned Kalman baseline; a reviewer's first question would be "why not a Kalman filter?" | Two more methods in `final_stats.py` (600 jobs each, ~3 h each at 7 workers) after the robust baselines finish; tuning sweep first; if the KF beats ours, the method or the framing changes (note 6 §8) | User approved both variants 2026-12-01. Built: `src/vsfc/kalman_baseline.py`, `after_uwb` hook in `sim/phase2.py`, methods kf / kf_cv in `run_phase2.py` (--kf-q, --kf-q-cv), sweeps kf_q / kf_q_cv in `sweep.py`, `final_stats.py` / `stat_tests.py` method lists; 13 tests in `tests/test_kalman_baseline.py` (T-K1..T-K6: Van Loan to 1e-12, UWB covariance vs sensor, NEES 8.3-9.5 / 5.7-6.3 vs 9 / 6, full visibility identical to ours); 320 tests pass. Tuning sweeps running (results/phase3/kf_q, kf_q_cv). First observation (one 12 s smoke run, A2 f2 seed 0, q 0.04): estimation error while hidden 0.17 m (kf) / 0.21 m (kf_cv), but command roughness mu-rate RMS 15-17 N/s vs ~1.4 N/s for ours at omega 1.5 (D57): the discrete update steps the estimate at every UWB sample |
 | D71 | 2026-12-01 | **M.Tech thesis draft started as an online document (user decision)**: "M.Tech Thesis: Occlusion-Resilient Multi-Modal Perception for Vision-Based Quadrotor Formation Control" (online doc, ID GH9QkmXbK42nEdapHM8zRv). Front matter, Chapters 1-8, references, appendices; completed work written from this log, results_register.md, maths notes 2-5 and paper/01-03; unfinished work as [PLACEHOLDER] (final 30-seed statistics, C1 tuning, A5 consistency check, Gazebo + PX4 SITL, figures, front-matter details). Figure 7.1 (omega trade-off, A5 f2) drawn from results/phase3/omega/summary.txt | User asked to start writing the thesis on the completed work with placeholders for work in progress; chose an online document over LaTeX or Markdown in the repo | The paper drafts (paper/, Markdown, D42) stay the source for the journal paper; thesis text lives outside the repo, so fill the placeholders there as results arrive. Corollary 1 is stated for typical noise only (D69, D70) | Started 2026-12-01 |
 | D70 | 2026-12-01 | **Open proof items worked (note 5 §2, §2.1, §7.2) [Derived].** (1) Prop. 4, calibration (A4): exact error formula (N5.7) for the RLS calibrator; worst case kappa (theta_n + e2) + ‖phi_b‖ delta (bounded noise can imitate a bias, hence 2 sigma); typical RMS sigma sqrt(sum lam^2j)/sum lam^j = 0.65 deg after one 3 s visible interval, 0.25 deg steady; `tests/test_calibration_bound.py` (2 tests, on the real class: 0.64 vs 0.65 deg). (2) Citation numbers: Cheeger-Ebin Cor. 1.35 ("Corollary of Rauch I") and do Carmo 1992 Ch. 10 Prop. 2.5, as cited by arXiv:2511.05434 (Thm A.2) and arXiv:2306.04856 (Thm 3.1); read once in a library copy before submission. (3) Formation check under D69: `proof_formation.py` gains `noise_rms`, `typical_bounds`, worst case W_WORST 1.26 m; results/phase3/proof/formation_d69.txt | User asked to work the open proof items while the seed run continues | Worst case 11 deg: nothing certified. Typical: zeta 0.2 certified (note 2: both controllers; C1: stiff only); zeta 0.5 only note 2 + stiff f3. zeta 0.5 is limited by the controller (paper controller's C13 bound 2.6 / 4.2 m even with exact estimates), not the noise. Paper: estimation theorems proved for any leader; formation proved at zeta 0.2 for typical noise; zeta 0.5 and worst-case noise by simulation | Done 2026-12-01 |
@@ -446,15 +447,36 @@ Phase 0.1 equation map (`docs/equation_map.md`), 2026-11-10: eqs. (1)–(42) map
         calibration Prop. 4 and citations (D70). Formation: proved at zeta 0.2 for typical noise (D67, D69, D70);
         zeta 0.5 and worst-case noise by simulation only (controller-limited, note 5 §7.2).
   - [ ] Final statistics: 30+ seeds, ours vs predict / frozen / no_calib, significance tests. Set-up fixed (D62);
-        baselines (always, predict, frozen) running (stopped by laptop sleep 2026-12-01 at 722/1800, resumed with
-        idle sleep blocked; main set done 1080/1080 on 2026-12-01); ours and no_calib after the C1 tuning.
+        baselines (always, predict, frozen) DONE 1800/1800 (2026-12-01 20:47, after two sleep stops E32, E34;
+        results register §6d: 5 s gaps add 1-1.6 m (slow leader) / 2.5-4.2 m (fast); frozen diverges 2-3/30 with
+        the fast leader; B2 is an easy contrast case, F6); ours and no_calib after the C1 tuning.
   - [ ] Kalman filter baseline (D72, maths note 6): [x] note 6; [x] user approved both variants; [x] code + tests T-K1..T-K6
-        (13 tests, 320 total pass); [ ] q tuning sweeps (seeds 0-4, running 2026-12-01, 4 workers;
-        partial kf_q: best at the grid edge 0.004, so 0.0004 and 0.0013 added for both models (user), in
-        results/phase3/kf_q_low, kf_q_cv_low; partial A5 extra formation KF ~0.02 m vs note 2 ~0.20 m); [ ] 'kf', 'kf_cv' on seeds 100-129; [ ] statistics (paper point P1).
+        (13 tests, 320 total pass); committed 27e53ca, pushed. [ ] q tuning sweeps: [x] kf_q 5 values (40/40),
+        [x] kf_q_cv 5 values (40/40) (register §6e K1-K5: best estimation at the grid edge 0.004; kf formation
+        0.00-0.05 m in A5 vs note 2 ~0.20 m; KF commands 4-35x rougher than ours; camera velocity exact flatters the
+        KF); [x] low values 0.0004, 0.0013 (user): kf_q_low and kf_q_cv_low 40/40 each, finished 2026-12-02 03:00
+        (register §6e K6: worst-seed formation best at kf q 0.013, kf_cv q 0.4 = upper grid edge); [x] q chosen (D73, 2026-12-02): kf 0.013, kf_cv 0.13,
+        set as `run_phase2` defaults; [ ] 'kf', 'kf_cv' on seeds 100-129 (ask the user before
+        starting, ~3 h each at 7 workers); [ ] statistics (paper point P1).
   - [x] Stability proof made rigorous for the estimate (note 2 §5.2 -> note 5, D65); formation part open.
   - [ ] Optional: field-of-view check in scenario A (E28: timetable visibility has none).
   - [ ] Gazebo + PX4 SITL (D51), after the method is final; recheck roughness with motor dynamics and sensor noise.
+
+**Hand-over, 2026-12-02 00:45 (for the next session):**
+- Nothing running. All tuning sweeps finished (driver exit 0; kf_q_low 01:18, kf_q_cv_low 03:00 on 2026-12-02);
+  results in register §6e K6.
+- Done 2026-12-02: 7 q values per model merged (register §6e K7), q chosen (D73: kf 0.013, kf_cv 0.13), set as
+  the `run_phase2 --kf-q / --kf-q-cv` defaults. **Running since 2026-12-02 15:57 (user OK, charger in):**
+  `final_stats.py --methods kf,kf_cv --workers 7` (1200 jobs, main + robust), via a wrapper holding
+  ES_SYSTEM_REQUIRED; log `results/phase3/final/run_kf.log`. If it stops: rerun the same command (finished jobs
+  are skipped), then `final_stats.py --aggregate`.
+- After that: C1 tuning sweep (D64), freeze C1 as 'ours', 30-seed ours / no_calib, `stat_tests.py`, camera-noise
+  check (K-c, deferred), writing, Gazebo + PX4.
+- Working practice learnt 2026-12-01: ask the user before starting any run; keep the charger in (the connector
+  drops: power changes 21:09-21:18 and 00:09-00:30); a sleep the user or an app requests kills the jobs even with
+  ES_SYSTEM_REQUIRED (E32, E34); at most ~8 workers in total (13 on 8 threads slowed runs 4-5x); check line endings
+  (`file`) before scripted rewrites (E33); no tool attribution in tracked files.
+- Not committed: this hand-over, register §6d-6e, kf_q / kf_q_cv summaries (commit with the low-value results).
 
 **Planned phases:** 0 Scoping/setup (done) → 1 Faithful reproduction (done) → 2 Our contribution (done) → 3 Evaluation and writing (current).
 

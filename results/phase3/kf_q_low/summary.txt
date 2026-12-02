@@ -1,0 +1,37 @@
+kf_q sweep: median [max] over seeds; est = estimation error max while hidden (m), vel = velocity estimation error max while hidden (m/s), slow = the same after a 1 s low-pass (D64), form = extra formation error max (m)
+
+A2   f2 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.170 [0.206]  vel 0.218 [0.245]  slow 0.115 [0.122]  form 0.000 [0.041]
+A2   f2 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.153 [0.199]  vel 0.181 [0.236]  slow 0.087 [0.120]  form 0.000 [0.033]
+A2   f3 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.154 [0.217]  vel 0.193 [0.256]  slow 0.113 [0.132]  form 0.039 [0.109]
+A2   f3 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.142 [0.213]  vel 0.155 [0.251]  slow 0.084 [0.132]  form 0.000 [0.107]
+A5   f2 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.228 [0.358]  vel 0.308 [0.335]  slow 0.205 [0.242]  form 0.106 [0.296]
+A5   f2 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.210 [0.325]  vel 0.242 [0.298]  slow 0.168 [0.211]  form 0.056 [0.215]
+A5   f3 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.218 [0.337]  vel 0.293 [0.305]  slow 0.209 [0.234]  form 0.174 [0.577]
+A5   f3 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.197 [0.302]  vel 0.241 [0.287]  slow 0.175 [0.190]  form 0.097 [0.360]
+B1T  f2 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.179 [0.243]  vel 0.328 [0.376]  slow 0.149 [0.195]  form -0.077 [0.032]
+B1T  f2 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.148 [0.197]  vel 0.283 [0.313]  slow 0.141 [0.166]  form -0.081 [0.025]
+B1T  f3 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.256 [0.343]  vel 0.307 [0.428]  slow 0.186 [0.259]  form 0.048 [0.198]
+B1T  f3 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.151 [0.245]  vel 0.258 [0.374]  slow 0.119 [0.231]  form 0.028 [0.083]
+B2T  f2 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.231 [0.262]  vel 0.263 [0.313]  slow 0.197 [0.215]  form 0.173 [0.210]
+B2T  f2 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.213 [0.264]  vel 0.247 [0.302]  slow 0.150 [0.187]  form -0.007 [0.033]
+B2T  f3 kf_q 0.0004 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.231 [0.270]  vel 0.255 [0.298]  slow 0.184 [0.233]  form 0.289 [0.343]
+B2T  f3 kf_q 0.0013 ( 0.00 m^2/s^5, tau_c   nan s) n=5: est 0.246 [0.268]  vel 0.254 [0.288]  slow 0.151 [0.199]  form 0.140 [0.213]
+
+smoothness over the hidden steps (median; ref = always-visible run, same window): mu rate RMS (N/s), body rate RMS (rad/s), torque RMS (N m)
+
+A2   f2 kf_q 0.0004: mu_rate 1.976 (ref 0.072)  body_rate 0.0237 (ref 0.0049)  torque 0.01617 (ref 0.00002)
+A2   f2 kf_q 0.0013: mu_rate 3.256 (ref 0.072)  body_rate 0.0336 (ref 0.0049)  torque 0.02276 (ref 0.00002)
+A2   f3 kf_q 0.0004: mu_rate 2.114 (ref 0.097)  body_rate 0.0132 (ref 0.0042)  torque 0.00880 (ref 0.00002)
+A2   f3 kf_q 0.0013: mu_rate 3.514 (ref 0.097)  body_rate 0.0209 (ref 0.0042)  torque 0.01416 (ref 0.00002)
+A5   f2 kf_q 0.0004: mu_rate 3.746 (ref 0.076)  body_rate 0.0340 (ref 0.0047)  torque 0.02330 (ref 0.00003)
+A5   f2 kf_q 0.0013: mu_rate 5.466 (ref 0.076)  body_rate 0.0493 (ref 0.0047)  torque 0.03345 (ref 0.00003)
+A5   f3 kf_q 0.0004: mu_rate 3.988 (ref 0.101)  body_rate 0.0227 (ref 0.0042)  torque 0.01551 (ref 0.00002)
+A5   f3 kf_q 0.0013: mu_rate 5.862 (ref 0.101)  body_rate 0.0333 (ref 0.0042)  torque 0.02263 (ref 0.00002)
+B1T  f2 kf_q 0.0004: mu_rate 1.387 (ref 0.136)  body_rate 0.0367 (ref 0.0107)  torque 0.02415 (ref 0.00009)
+B1T  f2 kf_q 0.0013: mu_rate 2.018 (ref 0.136)  body_rate 0.0414 (ref 0.0107)  torque 0.02744 (ref 0.00009)
+B1T  f3 kf_q 0.0004: mu_rate 1.986 (ref 0.189)  body_rate 0.0160 (ref 0.0097)  torque 0.01086 (ref 0.00015)
+B1T  f3 kf_q 0.0013: mu_rate 2.453 (ref 0.189)  body_rate 0.0190 (ref 0.0097)  torque 0.01187 (ref 0.00015)
+B2T  f2 kf_q 0.0004: mu_rate 4.796 (ref 0.083)  body_rate 0.0408 (ref 0.0066)  torque 0.02864 (ref 0.00006)
+B2T  f2 kf_q 0.0013: mu_rate 6.761 (ref 0.083)  body_rate 0.0586 (ref 0.0066)  torque 0.04007 (ref 0.00006)
+B2T  f3 kf_q 0.0004: mu_rate 5.135 (ref 0.121)  body_rate 0.0292 (ref 0.0062)  torque 0.02021 (ref 0.00013)
+B2T  f3 kf_q 0.0013: mu_rate 7.290 (ref 0.121)  body_rate 0.0413 (ref 0.0062)  torque 0.02829 (ref 0.00013)

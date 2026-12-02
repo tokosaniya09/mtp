@@ -297,10 +297,11 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--omega-v", type=float, default=2.0, help="C1: visible acceleration filter speed, 1/s [Eng]")
     ap.add_argument("--jerk", type=float, default=None,
                     help="C1: design jerk for the tau_c rule (note 4 K-f), m/s^3; default zeta x 1 rad/s [Eng]")
-    ap.add_argument("--kf-q", type=float, default=0.04,
-                    help="kf: jerk PSD, m^2/s^5 (note 6 §6; tuned by sweep.py --param kf_q)")
-    ap.add_argument("--kf-q-cv", type=float, default=0.04,
-                    help="kf_cv: acceleration PSD, m^2/s^3 (note 6 §6; tuned by sweep.py --param kf_q_cv)")
+    ap.add_argument("--kf-q", type=float, default=0.013,
+                    help="kf: jerk PSD, m^2/s^5 (note 6 §6; tuned by sweep.py --param kf_q; 0.013 chosen, D73)")
+    ap.add_argument("--kf-q-cv", type=float, default=0.13,
+                    help="kf_cv: acceleration PSD, m^2/s^3 (note 6 §6; tuned by sweep.py --param kf_q_cv; 0.13 "
+                         "chosen, D73)")
     ap.add_argument("--outer-weights", default=None,
                     help="outer-loop weights .npz (default: the paper controller, results/phase1_5; D60 stiff: q_trial)")
     ap.add_argument("--seed", type=int, default=0)
