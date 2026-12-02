@@ -489,7 +489,8 @@ Presentation numbers for C1 are labelled "before final tuning".
   drops: power changes 21:09-21:18 and 00:09-00:30); a sleep the user or an app requests kills the jobs even with
   ES_SYSTEM_REQUIRED (E32, E34); at most ~8 workers in total (13 on 8 threads slowed runs 4-5x); check line endings
   (`file`) before scripted rewrites (E33); no tool attribution in tracked files.
-- Not committed: this plan and hand-over (D74), `final_stats.py` accepts ours_c1 / no_calib_c1.
+- Plain-language explainer for the presentation: `presentation/explainer.html` (2026-12-02; not committed), also
+  published as a private page. Next: user marks unclear parts; update its results with the 30-flight numbers.
 
 **Planned phases:** 0 Scoping/setup (done) → 1 Faithful reproduction (done) → 2 Our contribution (done) → 3 Evaluation and writing (current).
 

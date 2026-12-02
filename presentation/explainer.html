@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone Formation Explainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE everyday learning: a calm briefing the student can present from, plain words, real numbers only
+   IDEA a pre-flight briefing card: the situation drawn from above, then the plan step by step
+   PICTURE top view of follower, wall and leader: camera view blocked, UWB radio passing through, estimate ghost
+   COLOUR white ground, sky band, ink; camera blue, radio violet, blind coral
+   TYPE Barlow 800 display + Barlow text
+   LAYOUT sky band with title over the full-width scene; then sections, text beside its drawing; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1620);--sky:light-dark(#d7ecfa,#12263a);--ink:light-dark(#0f1d2b,#e8f0f7);--mute:light-dark(#4a5a69,#a9b8c6);--line:light-dark(#d5dee6,#2a3a4a);--cam:light-dark(#1f6fd6,#5aa2ff);--uwb:light-dark(#7a4fd1,#b296ff);--blind:light-dark(#d9482b,#ff7a5c);--wall:light-dark(#9a8f86,#6d655e);--panel:light-dark(#f3f7fa,#132230)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.2vw,36px)}
+h3{font-size:20px;margin-top:1.2em}
+p{margin:0 0 .9em;max-width:68ch}
+.sky{background:var(--sky)}
+.lede{font-size:19px;max-width:62ch}
+.scene{margin:18px 0 0}
+.scene svg{width:100%;height:auto;display:block}
+.scene text{font:600 14px Barlow,sans-serif;fill:var(--ink)}
+figcaption{color:var(--mute);font-size:15px;margin-top:8px}
+.nav{display:flex;gap:6px 18px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.nav a{color:var(--ink);text-decoration:none;padding:10px 0}
+.nav a:hover,.nav a:focus-visible{color:var(--cam);text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 40px;align-items:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h3{margin-top:0}
+.tag{display:inline-block;font-weight:700;font-size:14px;padding:2px 10px;border-radius:99px;color:#fff;margin-bottom:8px}
+.t-cam{background:var(--cam)}.t-uwb{background:var(--uwb)}.t-imu{background:#2e8b57}.t-blind{background:var(--blind)}
+.good{color:#2e8b57;font-weight:700}.bad{color:var(--blind);font-weight:700}
+.timeline{display:grid;grid-template-columns:3fr .9fr 4.1fr 3fr;border-radius:8px;overflow:hidden;margin:18px 0 6px}
+.seg{padding:12px 10px;color:#fff;font-weight:700;font-size:15px;line-height:1.25}
+.seg small{display:block;font-weight:500;opacity:.95}
+.s1{background:var(--cam)}.s2{background:var(--blind)}.s3{background:var(--uwb)}.s4{background:var(--cam)}
+.ticks{display:grid;grid-template-columns:3fr .9fr 4.1fr 3fr;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.timeline,.ticks{grid-template-columns:1fr}.ticks{display:none}}
+ol.steps{padding-left:1.2em;max-width:70ch}ol.steps li{margin-bottom:.7em}
+.bars{display:grid;gap:10px;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar .track{background:var(--panel);border:1px solid var(--line);height:26px;border-radius:4px;overflow:hidden}
+.bar .fill{height:100%}
+.bar .v{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 4em}.bar .track{grid-column:1/-1;order:3}}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+dl.gl{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:8px 20px;margin:0}
+dl.gl dt{font-weight:700}dl.gl dd{margin:0}
+@media(max-width:600px){dl.gl{grid-template-columns:1fr}dl.gl dd{margin-bottom:10px}table{font-size:14px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-weight:700;color:var(--mute);font-size:13px}}
+details{border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:10px;background:var(--panel)}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+details p{margin-top:.6em}
+.ring{animation:pulse 2.4s ease-out infinite;transform-origin:150px 190px}
+@keyframes pulse{0%{opacity:.9}100%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){.ring{animation:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band sky">
+<div class="wrap">
+<h1>Keeping formation when the follower can't see its leader</h1>
+<p class="lede">A follower drone flies in formation by watching its leader with a camera. When a wall or pillar blocks the view, our method keeps a reliable guess of where the leader is, using a radio sensor and the follower's own motion sensor, until the camera sees the leader again.</p>
+<figure class="scene">
+<svg viewBox="0 0 900 360" role="img" aria-label="Top view: the follower's camera view is blocked by a wall, while UWB radio passes through it and the follower keeps an estimate of where the hidden leader is.">
+<defs>
+<g id="drone">
+<line x1="-22" y1="-22" x2="22" y2="22" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+<line x1="-22" y1="22" x2="22" y2="-22" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+<circle cx="-24" cy="-24" r="14" fill="none" stroke="currentColor" stroke-width="3"/>
+<circle cx="24" cy="-24" r="14" fill="none" stroke="currentColor" stroke-width="3"/>
+<circle cx="-24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="3"/>
+<circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="3"/>
+<rect x="-10" y="-10" width="20" height="20" rx="4" fill="currentColor"/>
+</g>
+<pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="var(--bg)" stroke-width="3" opacity=".35"/></pattern>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>
+</defs>
+<g class="ring" fill="none" stroke="var(--uwb)" stroke-width="3">
+<path d="M330 120 A190 190 0 0 1 330 260"/>
+<path d="M520 90 A380 380 0 0 1 520 290" opacity=".75"/>
+<path d="M700 70 A560 560 0 0 1 700 310" opacity=".5"/>
+</g>
+<path d="M188 175 L420 120 M188 205 L420 255" stroke="var(--cam)" stroke-width="3" stroke-dasharray="8 6"/>
+<path d="M188 175 L420 120 L420 255 L188 205 Z" fill="var(--cam)" opacity=".12"/>
+<rect x="420" y="40" width="54" height="280" rx="3" fill="var(--wall)"/>
+<rect x="420" y="40" width="54" height="280" rx="3" fill="url(#hatch)"/>
+<g stroke="var(--blind)" stroke-width="5" stroke-linecap="round"><line x1="398" y1="176" x2="414" y2="192"/><line x1="414" y1="176" x2="398" y2="192"/></g>
+<use href="#drone" x="150" y="190" style="color:var(--ink)"/>
+<use href="#drone" x="740" y="175" style="color:var(--ink)"/>
+<circle cx="715" cy="215" r="44" fill="none" stroke="var(--uwb)" stroke-width="2.5" stroke-dasharray="5 5"/>
+<circle cx="715" cy="215" r="5" fill="var(--uwb)"/>
+<path d="M650 290 Q690 262 708 228" fill="none" stroke="var(--mute)" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="150" y="268" text-anchor="middle">Follower</text>
+<text x="150" y="288" text-anchor="middle" style="font-weight:500">camera, IMU, UWB</text>
+<text x="740" y="120" text-anchor="middle">Leader</text>
+<text x="447" y="30" text-anchor="middle">Wall</text>
+<text x="300" y="100" text-anchor="middle" style="fill:var(--cam)">camera view: blocked</text>
+<text x="600" y="60" text-anchor="middle" style="fill:var(--uwb)">UWB radio passes through</text>
+<text x="640" y="312" text-anchor="middle">follower's estimate of the leader</text>
+</svg>
+<figcaption>Seen from above. The wall blocks the camera (blue), but the UWB radio (violet) still measures distance and direction through it. The dashed violet ring is the follower's estimate of where the hidden leader is.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="nav scroll" aria-label="Sections">
+<a href="#problem">The problem</a><a href="#base">Base paper</a><a href="#sensors">Sensors</a><a href="#method">Our method</a><a href="#tests">How we test</a><a href="#results">Results</a><a href="#proof">Proofs</a><a href="#words">Words</a><a href="#questions">Questions</a><a href="#next">What's left</a>
+</nav>
+
+<section class="band" id="problem"><div class="wrap two">
+<div>
+<h2>The problem: a blind follower drifts</h2>
+<p>Three drones fly together: one leader and two followers. Each follower holds a fixed place beside and behind the leader by looking at a ball-shaped marker on the leader with its own camera. The drones never send each other messages, and there is no GPS.</p>
+<p>The base paper assumes the camera sees the leader <strong>all the time</strong>. In real flight that fails: a pillar, a building corner or another drone gets in the way. While the leader is hidden, the follower has no measurement, so it has to guess.</p>
+<p>The simplest guesses go wrong. "Freeze" keeps the last thing it saw; "predict" assumes the leader keeps flying at the same speed in a straight line. Both drift as soon as the leader turns.</p>
+</div>
+<div class="card">
+<h3>What a blind gap costs, with simple guessing</h3>
+<p>Measured on 30 simulated flights, four 5-second blind gaps each, follower 2. "Extra" error means how much further from its place the follower ends up than it would with perfect sight.</p>
+<div class="bars" id="probBars"></div>
+<p class="note">Slow leader: turns gently (acceleration up to 0.2 m/s²). Fast leader: 0.5 m/s². With the fast leader, "freeze" lost the leader completely in 3 of 30 flights.</p>
+</div>
+</div></section>
+
+<section class="band sky" id="base"><div class="wrap two">
+<div>
+<h2>The base paper, in plain words</h2>
+<p>Yi, Liu, Duan and Qiu, IEEE Transactions on Cybernetics, 2026. Their follower does three things:</p>
+<ol class="steps">
+<li><strong>Reads the picture.</strong> Where the ball sits in the image and how big it looks tell the follower where the leader is relative to itself.</li>
+<li><strong>Works out the leader's speed.</strong> A camera gives positions, not speeds. A small calculation called an <em>observer</em> estimates the relative speed from how the picture changes.</li>
+<li><strong>Steers.</strong> A controller turns "I am 30 cm too far left" into motor commands, never asking for more thrust than the motors have (a 5 N limit). It was <em>learned</em> with reinforcement learning rather than designed by hand.</li>
+</ol>
+</div>
+<div>
+<h3 style="margin-top:0">What we did first: rebuild it exactly</h3>
+<p>Before adding anything, we rebuilt the whole paper from its equations in Python: the drone physics, the camera, the observer, the learning and both control loops. We also rebuilt the method the paper compares against. Our rebuild matches the behaviour in the paper's figures. A few figure details can't be matched because the paper leaves out some values; those are written down, not hidden.</p>
+<p>This matters because every improvement we claim is measured against the real base method, not a weaker copy.</p>
+<p class="note">Finished 15 November 2026. Every equation is mapped to code and checked by automatic tests (320 tests, all passing).</p>
+</div>
+</div></section>
+
+<section class="band" id="sensors"><div class="wrap">
+<h2>Three sensors, each good at something different</h2>
+<div class="cards">
+<div class="card"><span class="tag t-cam">Camera</span><h3>Precise, but needs sight</h3><p>Gives an accurate position of the leader, but only while nothing is in the way.</p></div>
+<div class="card"><span class="tag t-uwb">UWB radio</span><h3>Works through walls, but rough</h3><p>Ultra-wideband radio measures distance (about ±10 cm) and direction (about ±5°) to the leader, 20 times a second. Its direction also has a fixed error (a bias, 5° in our tests) that differs from device to device.</p></div>
+<div class="card"><span class="tag t-imu">IMU</span><h3>Knows the follower's own motion</h3><p>The follower's motion sensor tells it how it is itself moving. It says nothing about the leader, but it keeps the follower's own half of the calculation right.</p></div>
+</div>
+<p style="margin-top:16px">Why not UWB distance alone? With the leader 4 m ahead, a 1 m sideways move of the leader changes the distance by only 0.12 m. Distance hardly notices sideways motion, which is exactly what matters for formation. So the method also uses UWB <strong>direction</strong>.</p>
+</div></section>
+
+<section class="band sky" id="method"><div class="wrap">
+<h2>Our method: what happens during one blind gap</h2>
+<p>The follower always keeps one best guess of where the leader is and how fast it moves. What feeds that guess changes as the gap goes on:</p>
+<div class="timeline" role="img" aria-label="Timeline: visible, then prediction only for about 1 second, then prediction plus UWB, then visible again.">
+<div class="seg s1">Visible<small>camera leads</small></div>
+<div class="seg s2">Just hidden<small>predict</small></div>
+<div class="seg s3">Hidden longer<small>predict + UWB</small></div>
+<div class="seg s4">Visible again<small>camera takes back</small></div>
+</div>
+<div class="ticks"><span>0 s</span><span>leader hidden</span><span>after ~1 s</span><span>leader seen</span></div>
+<ol class="steps" style="margin-top:20px">
+<li><strong>While the leader is visible,</strong> the camera gives the true direction. The follower compares it with the UWB direction and learns the UWB's fixed error, so it can subtract it later. (This is "bias calibration".)</li>
+<li><strong>Just after the leader disappears,</strong> the follower predicts: the leader probably keeps doing what it was doing. Over a fraction of a second this beats the noisy radio.</li>
+<li><strong>If the gap lasts longer,</strong> prediction drifts, so the follower blends in the corrected UWB distance and direction. They keep the guess from wandering off, however long the gap lasts. The hand-over time (about 0.9 s in the previous version, 1.4 s in C1) comes from a formula that weighs prediction drift against radio noise.</li>
+<li><strong>When the leader reappears,</strong> the camera takes over again.</li>
+</ol>
+<h3>The improved version, C1: also remember how the leader was turning</h3>
+<p>Our tests showed what causes most of the remaining error: the leader turning or speeding up while hidden, not radio noise (about 85 to 95% of it). So C1 also estimates the leader's acceleration while it is visible and keeps using it during the gap. This is the version we will present.</p>
+</div></section>
+
+<section class="band" id="tests"><div class="wrap">
+<h2>How we test: many simulated flights, fairly scored</h2>
+<p>No real drones are used. Each "test" is a computer simulation of a 50-second flight, computed in millisecond steps, with blind gaps built in. Each flight answers one question: how far from its place did the follower end up, and how rough were its motor commands?</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Scenario</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>A2, A5</td><td>The leader manoeuvres; the camera loses it four times, for 2 s or 5 s each, with 3 s of sight between.</td></tr>
+<tr><td>B1, B1T</td><td>Flying through a field of pillars, straight or zig-zag; many short gaps.</td></tr>
+<tr><td>B2, B2T</td><td>Flying past a building; in B2T the leader jogs sideways behind the wall during one long gap of about 16 s. This is the hard case.</td></tr>
+</tbody></table></div>
+<h3>Fair play</h3>
+<ul>
+<li><strong>30 flights per case.</strong> Each flight has different random noise and leader manoeuvres (each is called a "seed"), so a result can't be luck.</li>
+<li><strong>Tuning and final tests use different flights.</strong> Settings are chosen on flights 0 to 4; the final numbers come from flights 100 to 129, like exam questions not seen in practice.</li>
+<li><strong>Every method flies the identical flights</strong>, so differences are paired and tested statistically (Wilcoxon test with Holm correction).</li>
+</ul>
+<h3>What we compare</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Method</th><th>What it does while the leader is hidden</th></tr></thead>
+<tbody>
+<tr><td>Always visible</td><td>Not a real option: the camera never loses the leader. It is the reference for "extra" error.</td></tr>
+<tr><td>Freeze</td><td>Keeps the last estimate.</td></tr>
+<tr><td>Predict</td><td>Assumes constant speed, no measurement (what the closest related work does).</td></tr>
+<tr><td>Kalman filter (two kinds)</td><td>The standard textbook method, fed the same camera, UWB and IMU data, tuned on the tuning flights. A reviewer's first question will be "why not a Kalman filter?".</td></tr>
+<tr><td>Ours (C1)</td><td>The method above.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band sky" id="results"><div class="wrap">
+<h2>Results so far</h2>
+<p>The 30-flight results for freeze and predict are final. The others are early tests on 5 tuning flights; their 30-flight runs are under way (Kalman filter) or next (C1). Every number here comes from the project's results register.</p>
+<div class="two">
+<div class="card">
+<h3>Extra formation error, 5 s gaps, slow leader, follower 2</h3>
+<div class="bars" id="resBars"></div>
+<p class="note">Median over flights. Freeze and predict: 30 flights. Ours (previous version) and Kalman filter: 5 early tuning flights.</p>
+</div>
+<div class="card">
+<h3>Motor command roughness during gaps</h3>
+<div class="bars" id="smoothBars"></div>
+<p class="note">How fast the thrust command changes (N/s), 5 s gaps, follower 2, 5 flights. Lower is smoother and kinder to the motors. Perfect sight: 0.08 N/s.</p>
+</div>
+</div>
+<h3>What these say</h3>
+<ul>
+<li><span class="good">Our estimator never lost formation</span> in early tests with the fast leader (0 of 20 flights); simple guessing lost it in 5 of 20.</li>
+<li><strong>C1 removes most of the error the earlier version still had.</strong> Fast leader, 5 s gaps, 5 flights, median extra error: follower 2 went from 0.38 m to 0.004 m, follower 3 from 0.48 m to 0.09 m.</li>
+<li><span class="bad">The Kalman filter is a strong competitor.</span> On formation error it matches or beats our previous version, but its motor commands are about 8 times rougher, it has no guarantee for long gaps, and our simulated camera is perfect, which flatters it. The 30-flight comparison with C1 decides how the story is told.</li>
+</ul>
+</div></section>
+
+<section class="band" id="proof"><div class="wrap two">
+<div>
+<h2>The proofs, in plain words</h2>
+<p><strong>Theorem 1 and 2 (estimation).</strong> However long the leader stays hidden, the follower's estimation error cannot grow without limit. The only condition is that each time the leader is visible, it stays visible for a short minimum time, so the camera can correct the estimate. For follower 2 that is about 0.3 s with the previous version and about 0.6 s with C1 (the C1 figure assumes the leader's turning changes smoothly).</p>
+<p><strong>Formation.</strong> For the slow leader with typical sensor noise, we also prove the formation error stays bounded. For the fast leader and worst-case noise, the guarantee comes from simulation only.</p>
+</div>
+<div class="card">
+<h3>Why proofs matter here</h3>
+<p>The target journal, IEEE Transactions on Cybernetics, expects a stability analysis, not just simulations. The proven bounds are loose (metres, while simulations show tens of centimetres), which is normal for worst-case proofs and should be said openly.</p>
+</div>
+</div></section>
+
+<section class="band sky" id="words"><div class="wrap">
+<h2>Words you will hear</h2>
+<dl class="gl">
+<dt>Formation error</dt><dd>Distance between where the follower is and where it should be.</dd>
+<dt>Extra formation error</dt><dd>The formation error minus what the same flight gives with perfect sight: the part caused by the blind gaps.</dd>
+<dt>Estimation error</dt><dd>How wrong the follower's guess of the leader's position is.</dd>
+<dt>Observer / estimator</dt><dd>A calculation that turns measurements into a best guess of things you can't measure directly, such as speed.</dd>
+<dt>Kalman filter</dt><dd>The classic estimator that weighs a prediction against measurements by their uncertainty.</dd>
+<dt>Seed</dt><dd>The number that fixes one flight's random noise and manoeuvres, so the flight can be repeated exactly.</dd>
+<dt>tau_c (switch time)</dt><dd>When the method starts trusting UWB during a gap (about 1 s).</dd>
+<dt>omega</dt><dd>How strongly UWB corrects the guess (1.5). Higher: follows the leader faster, but rougher.</dd>
+<dt>q (Kalman filter)</dt><dd>How much the Kalman filter expects the leader to change course; its main tuning knob.</dd>
+<dt>Bias calibration</dt><dd>Learning the UWB direction's fixed error from the camera while the leader is visible.</dd>
+<dt>Reinforcement learning</dt><dd>The base paper's way of finding the controller from flight data instead of hand-tuning it.</dd>
+</dl>
+</div></section>
+
+<section class="band" id="questions"><div class="wrap">
+<h2>Questions you may be asked</h2>
+<details><summary>Why not simply use a Kalman filter?</summary><p>We built one, tuned it fairly, and compare against it. It is accurate but makes the motor commands much rougher, and it has no proof that it stays bounded during long gaps. Ours has that proof. The final 30-flight comparison gives the exact numbers.</p></details>
+<details><summary>Why not GPS?</summary><p>The setting is the base paper's: no GPS and no messages between drones, so the method also works where GPS is unavailable, such as indoors or between buildings. Ordinary GPS is also too coarse for drones flying a few metres apart.</p></details>
+<details><summary>Isn't UWB a form of communication between the drones?</summary><p>UWB is used here only as a sensor that measures distance and direction; no flight data such as positions or plans is shared. This is a fair point to discuss openly; we decided to treat it as part of the sensing.</p></details>
+<details><summary>Everything is simulation. Will it work on real drones?</summary><p>The next step is a more realistic simulator (Gazebo with the PX4 flight software), which adds motor dynamics and sensor noise. Real hardware is future work. The current simulator has a perfect camera and no IMU noise, so roughness numbers are optimistic.</p></details>
+<details><summary>What is new compared with existing work?</summary><p>Existing work either has no formation, uses messages between drones, uses only radio distance, or has no proof for long blind gaps. Ours combines camera, UWB distance and direction and the IMU, with no messages, and proves the error stays bounded for blind gaps of any length.</p></details>
+</div></section>
+
+<section class="band sky" id="next"><div class="wrap two">
+<div>
+<h2>What is left before 7 December</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>When</th><th>What</th></tr></thead>
+<tbody>
+<tr><td>2 Dec night</td><td>Kalman filter, 30 flights (running)</td></tr>
+<tr><td>3 Dec morning</td><td>Our method C1, 30 flights (starts automatically)</td></tr>
+<tr><td>3 to 4 Dec</td><td>Statistics and the final comparison table</td></tr>
+<tr><td>4 to 6 Dec</td><td>Slides with real figures; walk-through of this explainer</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h2>After the presentation</h2>
+<p>Fine-tune C1's settings and rerun its 30 flights for the paper; test with a noisy camera; move to the Gazebo + PX4 simulator; write the journal paper.</p>
+</div>
+</div></section>
+
+<script>
+{
+const bars=(id,rows,max,unit,d)=>{document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><div class="track"><div class="fill" style="width:${Math.max(.6,100*r[1]/max)}%;background:${r[2]}"></div></div><span class="v">${r[1].toFixed(d)} ${unit}</span></div>`).join('')};
+bars('probBars',[['Freeze, slow leader',1.65,'var(--blind)'],['Predict, slow leader',1.16,'var(--blind)'],['Freeze, fast leader',4.17,'var(--blind)'],['Predict, fast leader',2.82,'var(--blind)']],4.17,'m',2);
+bars('resBars',[['Freeze (30 flights)',1.65,'var(--blind)'],['Predict (30 flights)',1.16,'var(--blind)'],['Ours, previous version (5)',0.20,'var(--uwb)'],['Kalman filter (5)',0.00,'var(--mute)']],1.65,'m',2);
+bars('smoothBars',[['Ours, previous version',1.4,'var(--uwb)'],['Kalman filter',12.0,'var(--mute)']],12,'N/s',1);
+}
+</script>
+</body>
+</html>
