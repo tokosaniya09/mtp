@@ -470,7 +470,7 @@ Phase 0.1 equation map (`docs/equation_map.md`), 2026-11-10: eqs. (1)–(42) map
 |---|---|---|
 | 2026-12-02 15:57 -> ~03:00 on 12-03 | 30-seed Kalman filter runs (kf, kf_cv; 1200 jobs) | Done 01:57 on 12-03. Log `results/phase3/final/run_kf.log`. If it stops: `.\.venv\Scripts\python.exe scripts\final_stats.py --methods kf,kf_cv --workers 7` (finished jobs skipped) |
 | ~03:00 -> ~09:00 on 12-03 | 30-seed run of our method C1 ('ours_c1', D63 starting values omega_a 0.75, fade 0.2, jerk-rule tau_c; 600 jobs) **instead of the C1 tuning sweep** | Queued: a watcher starts it when all 1200 KF files exist and the KF job has exited (not if the KF job died early). Logs `results/phase3/final/chain_ours_c1.log`, `run_ours_c1.log`. Manual start: `.\.venv\Scripts\python.exe scripts\final_stats.py --methods ours_c1 --workers 7` |
-| 12-03 to 12-04 | Statistics and the final comparison table: ours_c1 vs kf / kf_cv vs predict / frozen (`final_stats.py --aggregate`, `stat_tests.py --reference ours_c1`); results register §6d | **Done 2026-12-03 (D75).** KF runs finished 01:57 (1200/1200), ours_c1 ~05:30 (600/600), no failures. Table: `results/phase3/final/final_table_ours_c1.md` (`scriptsinal_table.py --reference ours_c1`); register §6d2-§6d3 |
+| 12-03 to 12-04 | Statistics and the final comparison table: ours_c1 vs kf / kf_cv vs predict / frozen (`final_stats.py --aggregate`, `stat_tests.py --reference ours_c1`); results register §6d | **Done 2026-12-03 (D75).** KF runs finished 01:57 (1200/1200), ours_c1 ~05:30 (600/600), no failures. Table: `results/phase3/final/final_table_ours_c1.md` (`scripts\final_table.py --reference ours_c1`); register §6d2-§6d3 |
 | 12-04 to 12-06 | Plain-language explainer for the user, then slides with real figures; walk the user through the method | After the table |
 | After 12-07 | C1 tuning sweeps (D64), rerun 30-seed 'ours' with tuned values for the paper; no_calib ablation; camera-noise check (K-c); Gazebo + PX4 (D51); paper writing | Not before the presentation |
 
@@ -478,8 +478,9 @@ Presentation numbers for C1 are labelled "before final tuning".
 
 **Hand-over, 2026-12-02 (for the next session):**
 - KF q chosen (D73: kf 0.013, kf_cv 0.13), committed and pushed (931334f).
-- Running and queued: see the plan above. The omega_a sweep watcher queued at 17:30 was cancelled before it
-  started anything (D74).
+- Running and queued: see the plan above. The omega_a sweep watcher queued at 17:30 was meant to be cancelled (D74)
+  but was not: it ran 01:58-03:30 on 12-03 alongside ours_c1 (E36); results in results/phase3/omega_a/,
+  not used before 12-07.
 - C1 tuning sweep (D64), for after 12-07. Checked 2026-12-02 without
   simulating: every value of omega_a, omega_c1, fade, tau_c1 reaches the C1 estimator; jerk-rule tau_c 1.39-1.46 s
   at zeta 0.2. Order, one at a time, defaults updated to each winner before the next (as D54-D58): omega_a ->
@@ -491,7 +492,8 @@ Presentation numbers for C1 are labelled "before final tuning".
   ES_SYSTEM_REQUIRED (E32, E34); at most ~8 workers in total (13 on 8 threads slowed runs 4-5x); check line endings
   (`file`) before scripted rewrites (E33); no tool attribution in tracked files.
 - Plain-language explainer for the presentation: `presentation/explainer.html` (2026-12-02; not committed), also
-  published as a private page. Next: user marks unclear parts; update its results with the 30-flight numbers.
+  published as a private page. Results section updated with the 30-flight numbers (D75) and republished
+  2026-12-03. Next: user marks unclear parts; then slides.
 
 **Planned phases:** 0 Scoping/setup (done) → 1 Faithful reproduction (done) → 2 Our contribution (done) → 3 Evaluation and writing (current).
 
@@ -596,6 +598,8 @@ Newest first. Status: Fixed / Open / Workaround.
 
 | # | Date | Where | Symptom | Cause | Fix | Status |
 |---|---|---|---|---|---|---|
+| E36 | 2026-12-03 | omega_a sweep watcher (`chain_omega_a.sh`, queued 2026-12-02 17:30) | Reported cancelled on 12-02 (D74), but `results/phase3/chain_omega_a.log` shows it started the omega_a sweep at 01:58 on 12-03 when the KF runs ended and finished at 03:30 (40/40 jobs, exit 0), in parallel with ours_c1 | The stop of the background watcher did not take effect, and it was not checked afterwards (no process listing) | No effect on results (runs are deterministic per job; only slower). User accepted the extra run (12-03). In future, check a cancelled watcher with a process listing | Closed |
+| E35 | 2026-12-03 | `docs/RESEARCH_LOG.md`, D74 plan table (12-03 to 12-04 row) | The command read `scripts<form feed>inal_table.py` | A Windows path written through a non-raw Python string: `\f` became a form-feed byte (hazard as E5, E6, E9, E10, E16) | Byte replaced with `\f` by a binary-safe edit; CRLF kept | Fixed |
 | E34 | 2026-12-01 | Robust baselines (`final_stats.py`), Kalman sweeps kf_q and kf_q_low (`sweep.py`) | All three background jobs gone by 18:54; last files 17:25 (kf_q), 17:42:34 (robust); no tracebacks in the logs; laptop found on battery | System sleep at 17:43:03, reason "Application API" (as E32), although every job held ES_CONTINUOUS / ES_SYSTEM_REQUIRED: that flag blocks idle sleep only, not a sleep requested by the user or an app (Start menu sleep, power settings); several power-source changes 17:04-18:36. Processes did not survive the sleep/resume | Jobs are resumable (finished job files kept: robust 654/720, kf_q 36/40, kf_q_low 16/40, kf_q_cv and kf_q_cv_low not started). Restart only with the user's OK, charger in, no manual sleep; fewer parallel workers (13 on 8 threads slowed every run 4-5x) | Open |
 | E33 | 2026-12-01 | Kalman baseline integration (`src/vsfc/sim/phase2.py`) | `git diff --stat` showed all 251 lines of phase2.py changed for a 15-line edit | The patch script wrote the file back with LF; phase2.py (like run_phase2.py, integrators.py, phase2_constants.py, validate_observer.py) is CRLF | Rewrote with CRLF; diff back to +15/-2. Check `file` on a .py before scripted rewrites, not only on docs/ | Fixed |
 | E32 | 2026-12-01 | 30-seed baseline run (`final_stats.py`, D62) | Background run ended with exit code 4 and no traceback at 722/1800 runs; log last written 02:01:11 | System sleep at 02:01:40 (Windows event 42, reason "Application API"; idle-sleep timeout 5 min on AC / 3 min on battery), woke ~10:00; the pool did not survive. Also, the first resume attempt failed with FileNotFoundError (relative interpreter path in `subprocess.call`) | Resumed (finished jobs are skipped; atomic .tmp -> .csv writes, none half-written) from a wrapper that calls SetThreadExecutionState(ES_CONTINUOUS / ES_SYSTEM_REQUIRED) and uses `sys.executable`; no power settings changed; lid close still sleeps | Fixed 2026-12-01 |

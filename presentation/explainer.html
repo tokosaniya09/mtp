@@ -218,25 +218,27 @@ details p{margin-top:.6em}
 </div></section>
 
 <section class="band sky" id="results"><div class="wrap">
-<h2>Results so far</h2>
-<p>The 30-flight results for freeze and predict are final. The others are early tests on 5 tuning flights; their 30-flight runs are under way (Kalman filter) or next (C1). Every number here comes from the project's results register.</p>
+<h2>Results: 30 flights per case</h2>
+<p>Every method flew the same 30 held-out flights (flights 100 to 129) in every case. Every number here comes from the project's results register and final comparison table. C1 ran with its starting settings: these are results <strong>before final tuning</strong>.</p>
 <div class="two">
 <div class="card">
 <h3>Extra formation error, 5 s gaps, slow leader, follower 2</h3>
 <div class="bars" id="resBars"></div>
-<p class="note">Median over flights. Freeze and predict: 30 flights. Ours (previous version) and Kalman filter: 5 early tuning flights.</p>
+<p class="note">Median over 30 flights. The "simpler" Kalman filter assumes constant speed; the other assumes constant acceleration. Follower 3 shows the same order: ours 0.12 m, Kalman filter 0.04 m, simpler Kalman filter 0.11 m, predict 1.00 m, freeze 1.45 m.</p>
 </div>
 <div class="card">
 <h3>Motor command roughness during gaps</h3>
 <div class="bars" id="smoothBars"></div>
-<p class="note">How fast the thrust command changes (N/s), 5 s gaps, follower 2, 5 flights. Lower is smoother and kinder to the motors. Perfect sight: 0.08 N/s.</p>
+<p class="note">How fast the thrust command changes while the leader is hidden (N/s), 5 s gaps, slow leader, follower 2, median over 30 flights. Lower is smoother and kinder to the motors. For comparison, with perfect sight it is about 0.08 N/s (early tests).</p>
 </div>
 </div>
 <h3>What these say</h3>
 <ul>
-<li><span class="good">Our estimator never lost formation</span> in early tests with the fast leader (0 of 20 flights); simple guessing lost it in 5 of 20.</li>
-<li><strong>C1 removes most of the error the earlier version still had.</strong> Fast leader, 5 s gaps, 5 flights, median extra error: follower 2 went from 0.38 m to 0.004 m, follower 3 from 0.48 m to 0.09 m.</li>
-<li><span class="bad">The Kalman filter is a strong competitor.</span> On formation error it matches or beats our previous version, but its motor commands are about 8 times rougher, it has no guarantee for long gaps, and our simulated camera is perfect, which flatters it. The 30-flight comparison with C1 decides how the story is told.</li>
+<li><span class="good">Our method never lost formation: 0 of 600 flights.</span> Freeze lost it in 2 to 3 of 30 flights in each fast-leader case with 5 s gaps. The Kalman filters never lost it either (0 of 1200).</li>
+<li><span class="good">Far better than simple guessing.</span> With 5 s gaps, ours adds 0.04 to 0.43 m of extra error where predict adds 1 to 3.2 m. It is significantly better than predict in 18 of 20 cases and than freeze in 14 of 20, and never significantly worse on formation.</li>
+<li><span class="good">About 5 times smoother than the Kalman filter.</span> Our motor commands are smoother in all 20 cases (statistically significant), against both kinds of Kalman filter.</li>
+<li><span class="bad">The Kalman filter is a little more accurate.</span> It is significantly better on formation error in 17 of 20 cases, by 0.03 to 0.2 m. The simpler Kalman filter is level with ours in 15 of 20. Two things to say alongside: our simulated camera is perfect, which flatters the Kalman filter, and C1 has not been fine-tuned yet.</li>
+<li><strong>The message for 7 December:</strong> nearly the Kalman filter's accuracy, with about 5 times smoother commands, and a proof that the error stays bounded however long the leader is hidden.</li>
 </ul>
 </div></section>
 
@@ -271,7 +273,7 @@ details p{margin-top:.6em}
 
 <section class="band" id="questions"><div class="wrap">
 <h2>Questions you may be asked</h2>
-<details><summary>Why not simply use a Kalman filter?</summary><p>We built one, tuned it fairly, and compare against it. It is accurate but makes the motor commands much rougher, and it has no proof that it stays bounded during long gaps. Ours has that proof. The final 30-flight comparison gives the exact numbers.</p></details>
+<details><summary>Why not simply use a Kalman filter?</summary><p>We built one, tuned it fairly, and compare against it. On 30 flights per case it is a little more accurate than ours (by 0.03 to 0.2 m), but its motor commands are about 5 times rougher, and it has no proof that it stays bounded during long gaps. Ours has that proof. Its accuracy is also helped by our perfect simulated camera; a noisy-camera test is planned. Our settings are not yet fine-tuned.</p></details>
 <details><summary>Why not GPS?</summary><p>The setting is the base paper's: no GPS and no messages between drones, so the method also works where GPS is unavailable, such as indoors or between buildings. Ordinary GPS is also too coarse for drones flying a few metres apart.</p></details>
 <details><summary>Isn't UWB a form of communication between the drones?</summary><p>UWB is used here only as a sensor that measures distance and direction; no flight data such as positions or plans is shared. This is a fair point to discuss openly; we decided to treat it as part of the sensing.</p></details>
 <details><summary>Everything is simulation. Will it work on real drones?</summary><p>The next step is a more realistic simulator (Gazebo with the PX4 flight software), which adds motor dynamics and sensor noise. Real hardware is future work. The current simulator has a perfect camera and no IMU noise, so roughness numbers are optimistic.</p></details>
@@ -284,10 +286,10 @@ details p{margin-top:.6em}
 <div class="scroll"><table class="stack">
 <thead><tr><th>When</th><th>What</th></tr></thead>
 <tbody>
-<tr><td>2 Dec night</td><td>Kalman filter, 30 flights (running)</td></tr>
-<tr><td>3 Dec morning</td><td>Our method C1, 30 flights (starts automatically)</td></tr>
-<tr><td>3 to 4 Dec</td><td>Statistics and the final comparison table</td></tr>
-<tr><td>4 to 6 Dec</td><td>Slides with real figures; walk-through of this explainer</td></tr>
+<tr><td>2 to 3 Dec</td><td>Kalman filter, 30 flights: done (1200 flights)</td></tr>
+<tr><td>3 Dec</td><td>Our method C1, 30 flights: done (600 flights)</td></tr>
+<tr><td>3 Dec</td><td>Statistics and the final comparison table: done</td></tr>
+<tr><td>3 to 6 Dec</td><td>Walk-through of this explainer, then slides with real figures</td></tr>
 </tbody></table></div>
 </div>
 <div>
@@ -300,8 +302,8 @@ details p{margin-top:.6em}
 {
 const bars=(id,rows,max,unit,d)=>{document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><div class="track"><div class="fill" style="width:${Math.max(.6,100*r[1]/max)}%;background:${r[2]}"></div></div><span class="v">${r[1].toFixed(d)} ${unit}</span></div>`).join('')};
 bars('probBars',[['Freeze, slow leader',1.65,'var(--blind)'],['Predict, slow leader',1.16,'var(--blind)'],['Freeze, fast leader',4.17,'var(--blind)'],['Predict, fast leader',2.82,'var(--blind)']],4.17,'m',2);
-bars('resBars',[['Freeze (30 flights)',1.65,'var(--blind)'],['Predict (30 flights)',1.16,'var(--blind)'],['Ours, previous version (5)',0.20,'var(--uwb)'],['Kalman filter (5)',0.00,'var(--mute)']],1.65,'m',2);
-bars('smoothBars',[['Ours, previous version',1.4,'var(--uwb)'],['Kalman filter',12.0,'var(--mute)']],12,'N/s',1);
+bars('resBars',[['Freeze',1.65,'var(--blind)'],['Predict',1.16,'var(--blind)'],['Ours (C1)',0.04,'var(--uwb)'],['Kalman filter',0.00,'var(--mute)'],['Kalman filter, simpler',0.02,'var(--mute)']],1.65,'m',2);
+bars('smoothBars',[['Ours (C1)',2.4,'var(--uwb)'],['Kalman filter',12.3,'var(--mute)'],['Kalman filter, simpler',28.4,'var(--mute)'],['Predict',4.4,'var(--blind)'],['Freeze',7.5,'var(--blind)']],28.4,'N/s',1);
 }
 </script>
 </body>
