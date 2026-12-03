@@ -113,6 +113,29 @@ main 1080, robust 720). 'extra' = formation error max minus the always-visible r
 | F5 | Turns while hidden are the hard case | B2T extra ~1.0 m (predict and frozen, both followers); B1T 0.08-0.28 m [0.87-1.68] | same | same | D53 |
 | F6 | B2 (straight route past the building) hides the leader for one ~11.7 s gap, but the leader flies straight and level in formation, so relative position and velocity do not change: predict and frozen are exact (estimation and extra error 0.000 for all 60 runs). B2 is the "easy" contrast case; our estimator shows ~0.2 m there from UWB noise (Phase 2, P3) | hidden_total 11.67 s per run | job csv files | same | D52, D53, P3 |
 
+## 6d2. Final statistics, Kalman filter baselines (30 held-out seeds 100-129; D73 q values; finished 2026-12-03 01:57)
+
+Same set-up as §6d (1200 runs: kf and kf_cv, main + robust). Median [worst seed]; 'extra' vs the always-visible run.
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| F7 | The tuned Kalman filters never lost formation (0/1200), where 'frozen' did (2-3/30 per fast-leader case) | diverged 0 for kf and kf_cv in every case | `results/phase3/final/summary.txt` (untracked jobs) | `scripts\final_stats.py --aggregate` | D72, D73 |
+| F8 | kf removes almost all the gap-induced formation error that the simple baselines suffer | main A5 extra: kf 0.000 [0.328] (f2) / 0.041 [0.246] (f3) vs predict 1.155 / 0.997 m; robust A5 paper: kf 0.004 [0.596] / 0.103 [0.507] vs predict 2.819 / 2.500 m; B2T: kf -0.126 / 0.052 vs predict 0.985 / 1.056 m | same | same | D72 |
+| F9 | kf_cv is close to kf but a little worse, mainly on follower 3 | main A5 extra kf_cv 0.016 / 0.110 m; robust A5 paper 0.033 / 0.262 m; estimation error max 0.33-0.35 vs kf 0.28-0.32 m | same | same | D72 |
+| F10 | Caveats as §6e K4-K5: KF commands far rougher than ours (smoothness from the job csv files, to be summarised); exact camera velocity flatters the KF | — | — | — | D72 |
+
+## 6d3. Final statistics, ours_c1 (C1 at its D63 starting values, untuned; 30 held-out seeds 100-129; finished 2026-12-03 ~05:30)
+
+600 runs (main + robust), same set-up as §6d. Median [worst seed]; f2 / f3. Significance tests still to run (stat_tests.py).
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| F11 | ours_c1 never lost formation (0/600) | diverged 0 in every case | `results/phase3/final/summary.txt` | `scripts\final_stats.py --methods ours_c1 --workers 7` (log `results/phase3/final/run_ours_c1.log`) | D63, D74 |
+| F12 | ours_c1 removes most of the gap error of the simple baselines, but untuned it stays a little behind kf | main A5 extra: ours_c1 0.043 [0.291] / 0.117 [0.319] vs kf 0.000 / 0.041, predict 1.155 / 0.997, frozen 1.646 / 1.448 m; robust A5 paper: ours_c1 0.109 / 0.299 vs kf 0.004 / 0.103, predict 2.819 / 2.500 m; B2T: ours_c1 0.030 / 0.215 vs kf -0.126 / 0.052, predict 0.985 / 1.056 m; estimation error max A5 ours_c1 0.32 vs kf 0.28 m | same | same | D63 |
+| F13 | ours_c1 gives far smoother commands than both Kalman filters | mu rate RMS while hidden (N/s), median, paper controller, both followers: main A5 ours_c1 2.52, kf 12.77, kf_cv 29.93, predict 4.21; B1T 1.24 / 5.90 / 24.58 / 1.57; B2T 2.75 / 14.71 / 30.90 / 1.30; robust A5 2.70 / 12.91 / 29.97 / 10.29 | `results/phase3/final/{main,robust}/all.csv` column `mu_rate_rms_hidden` | median over non-diverged runs | D72 |
+| F14 | Significance (paired Wilcoxon, Holm p < 0.05 per set and metric; 20 cases = 10 scenario/controller cases x 2 followers): ours_c1 vs predict / frozen significantly better on extra formation error max in 18 / 14 of 20, never worse; on estimation error worse only where predict / frozen are exact (B2 straight, F6) or B1 f3 vs predict | counts W/L/ns per metric in `results/phase3/final/stats_ours_c1.log` | `results/phase3/final/{main,robust}/tests_ours_c1.{csv,txt}` | `scripts\stat_tests.py --reference ours_c1 --others kf,kf_cv,predict,frozen` | D64, D75 |
+| F15 | Against the Kalman filters: smoother in all 20 cases vs kf and vs kf_cv (significant); kf significantly better on extra formation max in 17 of 20 and on estimation error in 19 of 20 (margins 0.03-0.2 m and 0.02-0.09 m); kf_cv level with ours_c1 on extra formation max in 15 of 20 (worse for ours in 5), ours better on estimation in 11, worse in 0 | table `results/phase3/final/final_table_ours_c1.md` | same | `scripts\final_table.py --reference ours_c1` | D72, D75 |
+
 ## 6e. Kalman filter baseline tuning (D72, maths note 6; seeds 0-4; scenarios A2, A5, B1T, B2T; zeta 0.2; paper controller)
 
 Process noise q on the grid {0.004, 0.013, 0.04, 0.13, 0.4} (kf: jerk PSD m^2/s^5; kf_cv: acceleration PSD m^2/s^3);

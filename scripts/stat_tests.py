@@ -32,7 +32,8 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
 FINAL = ROOT / "results" / "phase3" / "final"
-METRICS = ("est_pos_max_hidden", "est_vel_slow_max_hidden", "extra_form_max", "extra_form_rms")
+METRICS = ("est_pos_max_hidden", "est_vel_slow_max_hidden", "extra_form_max", "extra_form_rms",
+           "mu_rate_rms_hidden")   # command roughness while hidden (N/s), added 2026-12-03 (D75)
 
 
 def holm(pvalues):
