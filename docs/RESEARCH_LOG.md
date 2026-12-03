@@ -494,6 +494,10 @@ Presentation numbers for C1 are labelled "before final tuning".
 - Plain-language explainer for the presentation: `presentation/explainer.html` (2026-12-02; not committed), also
   published as a private page. Results section updated with the 30-flight numbers (D75) and republished
   2026-12-03. Next: user marks unclear parts; then slides.
+- "Work done to date" document for the presentation (2026-12-03, online doc, private:
+  https://claude.ai/artifact/FBdv2kWW6AjmGv2ph2kQLU): every step done so far (reproduction, literature review,
+  method, settings, C1, proofs, KF, final 30-seed results, limitations, records), numbers from the register and
+  D75 table; no future work. Source for the slides.
 
 **Planned phases:** 0 Scoping/setup (done) → 1 Faithful reproduction (done) → 2 Our contribution (done) → 3 Evaluation and writing (current).
 
