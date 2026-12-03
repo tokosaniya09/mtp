@@ -292,7 +292,7 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tau-rule", choices=("typical", "worst"), default="typical",
                     help="switch-time rule: typical = (N2.8) (D55), worst = (N2.6)")
     ap.add_argument("--tau-c", type=float, default=None, help="override the switch time (s); default from --tau-rule")
-    ap.add_argument("--omega-a", type=float, default=0.75, help="C1: stage-2 acceleration pole, 1/s (note 4 K-a)")
+    ap.add_argument("--omega-a", type=float, default=1.0, help="C1: stage-2 acceleration pole, 1/s (note 4 K-a; D76)")
     ap.add_argument("--fade", type=float, default=0.2, help="C1: stage-1 fade rate of a_hat, 1/s (note 4 K-b)")
     ap.add_argument("--omega-v", type=float, default=2.0, help="C1: visible acceleration filter speed, 1/s [Eng]")
     ap.add_argument("--jerk", type=float, default=None,
