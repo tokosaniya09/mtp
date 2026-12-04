@@ -20,7 +20,7 @@ Each job writes results/phase3/final/<set>/jobs/<scenario>_f<n>_<controller>_s<s
 Run (PowerShell; keep the laptop plugged in):
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --methods always,predict,frozen --workers 7
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --aggregate
-Later: --methods ours,no_calib (same command otherwise).
+Later: --methods ours,no_calib (same command otherwise). Paper's final C1 runs (D80): --methods ours_c1t,no_calib_c1t.
 Kalman filter baseline (D72, maths note 6): --methods kf,kf_cv, process noise from run_phase2 --kf-q / --kf-q-cv
 defaults, which are set to the tuned values (sweep.py --param kf_q / kf_q_cv) before this runs.
 """
@@ -50,9 +50,12 @@ SETS = {
     "robust": {"zeta": 0.5, "scenarios": ("A2", "A5"), "controllers": ("paper", "stiff")},
 }
 FOLLOWERS = (2, 3)
-METHOD_ORDER = ("always", "ours_c1", "no_calib_c1", "ours", "no_calib", "kf", "kf_cv", "predict", "frozen")
-# 'ours_c1' (C1, D63) at its D63 starting values runs before the C1 tuning (D74, presentation 2026-12-07);
-# after tuning it is rerun as the paper's final 'ours'.
+METHOD_ORDER = ("always", "ours_c1t", "no_calib_c1t", "ours_c1", "no_calib_c1", "ours", "no_calib", "kf", "kf_cv",
+                "predict", "frozen")
+# 'ours_c1' (C1, D63) at its D63 starting values (omega_a 0.75) ran before the C1 tuning (D74, presentation
+# 2026-12-07). After tuning (D76-D79: omega_a 1.0) C1 is rerun as 'ours_c1t' / 'no_calib_c1t' (D80), the paper's
+# final runs: --methods ours_c1t,no_calib_c1t. C1 rows record omega_a and fade.
+TAU_C_METHODS = ("ours", "no_calib", "ours_c1", "no_calib_c1", "ours_c1t", "no_calib_c1t")   # tau_c recorded
 STIFF_Q = 160
 
 
@@ -86,7 +89,9 @@ def run_job(job):
     ctrl, est, uwb, vis, tau_c = rp.build(args, method, case, fol, scen)
     row = {"set": set_name, "scenario": scenario, "follower": follower, "controller": controller, "seed": seed,
            "method": method, "zeta": SETS[set_name]["zeta"], "omega": args.omega,
-           "tau_c": tau_c if method in ("ours", "no_calib", "ours_c1", "no_calib_c1") else float("nan"), "diverged": 0, "failure": ""}
+           "tau_c": tau_c if method in TAU_C_METHODS else float("nan"), "diverged": 0, "failure": ""}
+    if method in rp.C1_METHODS:
+        row.update(omega_a=args.omega_a, fade=args.fade)
     try:
         tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
     except ValueError as exc:                                     # formation lost (E28)

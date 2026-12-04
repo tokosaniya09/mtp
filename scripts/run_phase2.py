@@ -62,15 +62,20 @@ from vsfc.uwb import UWBSensor                                # noqa: E402
 
 METHODS = {"ours": ("two_stage", True), "no_calib": ("two_stage", False), "predict": ("predict", True),
            "frozen": ("frozen", True), "always": ("two_stage", True),
-           "ours_c1": ("two_stage", True), "no_calib_c1": ("two_stage", False)}
-C1_METHODS = ("ours_c1", "no_calib_c1")
+           "ours_c1": ("two_stage", True), "no_calib_c1": ("two_stage", False),
+           "ours_c1t": ("two_stage", True), "no_calib_c1t": ("two_stage", False)}
+# 'ours_c1t' / 'no_calib_c1t' = C1 after tuning (D76-D79), the paper's final runs (D80); same code as ours_c1, new
+# names so their job files in results/phase3/final/ do not collide with the untuned ours_c1 runs (omega_a 0.75, D75)
+C1_METHODS = ("ours_c1", "no_calib_c1", "ours_c1t", "no_calib_c1t")
 KF_METHODS = {"kf": "ca", "kf_cv": "cv"}        # Kalman filter baseline (D72, maths note 6): method -> model
 # validated categorical slots 1-5 (light), dataviz palette; colour follows the method, never its rank
 # (C1 variants share their parent's colour with a distinct dash; diagnostic figures only)
 COLORS = {"ours": "#2a78d6", "no_calib": "#eb6834", "predict": "#1baf7a", "frozen": "#eda100", "always": "#e87ba4",
-          "ours_c1": "#2a78d6", "no_calib_c1": "#eb6834", "kf": "#7d55c7", "kf_cv": "#7d55c7"}
+          "ours_c1": "#2a78d6", "no_calib_c1": "#eb6834", "ours_c1t": "#2a78d6", "no_calib_c1t": "#eb6834",
+          "kf": "#7d55c7", "kf_cv": "#7d55c7"}
 STYLES = {"ours": "-", "no_calib": "--", "predict": "-.", "frozen": ":", "always": (0, (1, 1)),
-          "ours_c1": (0, (6, 2)), "no_calib_c1": (0, (2, 2, 6, 2)), "kf": (0, (4, 1, 1, 1)),
+          "ours_c1": (0, (6, 2)), "no_calib_c1": (0, (2, 2, 6, 2)), "ours_c1t": (0, (6, 2)),
+          "no_calib_c1t": (0, (2, 2, 6, 2)), "kf": (0, (4, 1, 1, 1)),
           "kf_cv": (0, (8, 2, 1, 2))}
 INK, MUTED, GRID, SHADE = "#2b2b2a", "#6b6a64", "#e6e5e0", "#f0efec"
 
