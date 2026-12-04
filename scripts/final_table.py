@@ -103,8 +103,12 @@ def build(reference, methods):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--reference", default="ours_c1")
+    ap.add_argument("--root", default=None, help="results folder (default results/phase3/final; camera-noise runs: results/phase3/camnoise/px0.5)")
     ap.add_argument("--methods", default="kf,kf_cv,predict,frozen", help="baselines, shown after the reference")
     a = ap.parse_args(argv)
+    global FINAL
+    if a.root:
+        FINAL = ROOT / a.root
     methods = [a.reference] + [m for m in a.methods.split(",") if m != a.reference]
     text = build(a.reference, methods)
     path = FINAL / f"final_table_{a.reference}.md"

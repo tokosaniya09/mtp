@@ -160,9 +160,13 @@ def write(set_dir: Path, reference: str, out, div) -> None:
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sets", default="main,robust")
+    ap.add_argument("--root", default=None, help="results folder (default results/phase3/final; camera-noise runs: results/phase3/camnoise/px0.5)")
     ap.add_argument("--reference", default="ours")
     ap.add_argument("--others", default="kf,kf_cv,predict,frozen,no_calib")
     a = ap.parse_args(argv)
+    global FINAL
+    if a.root:
+        FINAL = ROOT / a.root
     for set_name in a.sets.split(","):
         path = FINAL / set_name / "all.csv"
         if not path.exists():

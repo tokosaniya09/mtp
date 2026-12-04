@@ -12,6 +12,8 @@ acceleration-aware hidden estimator (N4.2)-(N4.3); settings --omega-a, --fade, -
 note 2 estimator (constant-velocity leader while hidden) until C1 is final.
 Kalman filter baseline (D72, maths note 6): kf (constant-acceleration model) / kf_cv (constant-velocity model);
 settings --kf-q, --kf-q-cv.
+Camera-noise check (K-c, maths note 7): --cam-px > 0 replaces the exact camera by a noisy one (--cam-hz, --cam-tau,
+--cam-pitch); the Kalman baselines then use the camera position only.
 
 Run (PowerShell), one follower per process, in the background for long runs:
     .\\.venv\\Scripts\\python.exe scripts\\run_phase2.py --follower 2 --out gap5_f2
@@ -46,6 +48,7 @@ from vsfc.config import load_case_study                       # noqa: E402
 from vsfc.controllers.cascade import CascadeController        # noqa: E402
 from vsfc.controllers.thrust_mapping import ReferenceGenerator  # noqa: E402
 from vsfc.acceleration_filter import AccelerationFilter       # noqa: E402
+from vsfc.camera_noise import NoisyCamera                     # noqa: E402
 from vsfc.hidden_estimator import (AccelHiddenEstimator, TwoStageHiddenEstimator, switch_time,  # noqa: E402
                                    switch_time_jerk, switch_time_typical)
 from vsfc.kalman_baseline import KalmanBaselineEstimator      # noqa: E402
@@ -130,9 +133,21 @@ def _build_kf(args, method, case, fol):
     constant velocity (q = --kf-q-cv, m^2/s^3); UWB noise from the sensor settings (N6.3); our bias calibration."""
     model = KF_METHODS[method]
     q = args.kf_q if model == "ca" else args.kf_q_cv
+    cam_mode = "pos" if getattr(args, "cam_px", 0.0) > 0.0 else "pos_vel"          # note 7 §4 (i) with a noisy camera
     return KalmanBaselineEstimator(AdaptiveVelocityObserver.from_config(fol, case.g), fol.s_star, fol.x_star,
                                    fol.mass, case.g, model=model, q=q, sigma_d=args.range_sigma,
-                                   sigma_theta=np.deg2rad(args.dir_sigma_deg), h=args.h, p0=(0.1, 0.2, args.zeta))
+                                   sigma_theta=np.deg2rad(args.dir_sigma_deg), h=args.h, p0=(0.1, 0.2, args.zeta),
+                                   cam_mode=cam_mode)
+
+
+def make_camera(args, case, fol):
+    """Camera for a run: None = exact (D15, every run before K-c); with --cam-px > 0 a NoisyCamera (maths note 7),
+    its noise stream seeded by the run seed (independent of the UWB stream, seed + 1000)."""
+    if getattr(args, "cam_px", 0.0) <= 0.0:
+        return None
+    return NoisyCamera(fol.x_star, fol.s_star, sigma_px=args.cam_px, rate_hz=args.cam_hz, tau_d=args.cam_tau,
+                       h=args.h, focal=fol.focal_length, pitch=args.cam_pitch, sphere_radius=case.sphere_radius,
+                       seed=args.seed + 2000)
 
 
 def _sensors(args, method, scen):
@@ -307,6 +322,12 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--kf-q-cv", type=float, default=0.13,
                     help="kf_cv: acceleration PSD, m^2/s^3 (note 6 §6; tuned by sweep.py --param kf_q_cv; 0.13 "
                          "chosen, D73)")
+    ap.add_argument("--cam-px", type=float, default=0.0,
+                    help="camera-noise check (K-c, maths note 7): detector noise in pixels; 0 = exact camera (D15)")
+    ap.add_argument("--cam-hz", type=float, default=30.0, help="noisy camera frame rate, Hz (note 7 K7-a)")
+    ap.add_argument("--cam-tau", type=float, default=0.2,
+                    help="noisy camera: e_dot differentiator time constant, s (note 7 K7-b)")
+    ap.add_argument("--cam-pitch", type=float, default=3.0e-6, help="noisy camera pixel pitch, m (note 7 K7-a)")
     ap.add_argument("--outer-weights", default=None,
                     help="outer-loop weights .npz (default: the paper controller, results/phase1_5; D60 stiff: q_trial)")
     ap.add_argument("--seed", type=int, default=0)
@@ -359,7 +380,7 @@ def main(argv=None):
     for m in methods:
         ctrl, est, uwb, vis, tau_c = build(args, m, case, fol, scen)
         t0 = time.time()
-        runs[m] = simulate_phase2(system, ctrl, est, vis, uwb, x0, args.T, args.h)
+        runs[m] = simulate_phase2(system, ctrl, est, vis, uwb, x0, args.T, args.h, camera=make_camera(args, case, fol))
         runs[m].save(out / f"{m}.npz")
         print(f"  {m}: {time.time() - t0:.0f} s", flush=True)
     ref = runs.get("always")

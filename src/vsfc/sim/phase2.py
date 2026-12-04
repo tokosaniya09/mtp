@@ -9,7 +9,11 @@ observer it reproduces Phase 1 exactly (tested). What changes:
 - [Eng] discrete events between RK4 steps: visibility (paper draft eq. (7)) from a visibility model, handovers,
   UWB samples (eqs. (8)-(9)) at the sensor rate, held between samples; in scenario B a sample is flagged
   non-line-of-sight when the visibility model reports the direct path obstructed (D52 (4));
-- [Eng] camera: exact e and e_dot while visible (D15 "exact"), as in Phase 1;
+- [Eng] camera: exact e and e_dot while visible (D15 "exact"), as in Phase 1; or, for the camera-noise check (K-c,
+  maths note 7), a `NoisyCamera` (frames at its rate, held between frames, (N7.1)-(N7.2)); its frames then replace
+  e and e_dot for the estimator and the controller (the metrics keep the true e). An estimator with `camera_frame`
+  (Kalman baseline, position-only camera, note 7 §4) gets each new frame's position and the camera's covariance
+  function, which it evaluates at its own predicted position (E39);
 - [Eng] D72: an estimator with `after_uwb` (Kalman baseline) applies each UWB sample to its state right away.
 
 Plant-agnostic pieces (controller, estimator, sensor models) are passed in; this module only wires them.
@@ -67,11 +71,13 @@ class Phase2Trajectory:
 
 
 def simulate_phase2(system: CascadeSystem, controller: CascadeController, estimator: SwitchedEstimator,
-                    visibility, uwb: UWBSensor | None, x0: np.ndarray, T: float, h: float) -> Phase2Trajectory:
+                    visibility, uwb: UWBSensor | None, x0: np.ndarray, T: float, h: float,
+                    camera=None) -> Phase2Trajectory:
     """RK4 with step h; controller, visibility, handovers and UWB sampling evaluated between steps (ZOH).
 
     system: plant, leader and geometry (`CascadeSystem`; its own observer is not used); visibility: object with
-    visible(t, p_j, R_j, q_i); uwb: sensor or None (no UWB: hidden modes then fall back to prediction)."""
+    visible(t, p_j, R_j, q_i); uwb: sensor or None (no UWB: hidden modes then fall back to prediction);
+    camera: None = exact camera (D15), or a `NoisyCamera` (K-c, maths note 7)."""
     K = int(round(T / h))
     t = h * np.arange(K + 1)
     every = max(1, int(round(1.0 / (uwb.rate_hz * h)))) if uwb is not None else 0
@@ -85,15 +91,26 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
     W, FT, U = np.empty((K + 1, 3)), np.empty(K), np.empty((K, 3))
     x_star, s_star = system.x_star, system.s_star
     obstructed = getattr(visibility, "obstructed", None)            # scenario B only (D52 (4)): UWB direct path
+    camera_frame = getattr(estimator, "camera_frame", None)         # Kalman baseline, position-only camera (K-c)
+    cam_on, new_frame, e_c, ed_c = False, False, None, None
     for i in range(K + 1):
         e, v_ij = system.relative(t[i], x)
         p_i = system.leader.state(t[i])[0]
         R_j = x[6:15].reshape(3, 3)
         vis = bool(visibility.visible(t[i], p_j=x[0:3], R_j=R_j, q_i=p_i + system.h_i))
+        if camera is None:                                          # exact camera (D15)
+            e_c, ed_c = e, v_ij / x_star
+        else:                                                       # noisy camera (K-c): frames only while visible
+            if vis:
+                new_frame = camera.step(e, R_j) if cam_on else camera.start(e, R_j, x[sl][3:6] / x_star)
+                e_c, ed_c = camera.e_m, camera.e_dot_m
+            cam_on = vis
         if n_z == 7:
-            x[sl] = estimator.begin_step(t[i], vis, x[sl], e if vis else None)
+            x[sl] = estimator.begin_step(t[i], vis, x[sl], e_c if vis else None)
         else:
-            x[sl] = estimator.begin_step(t[i], vis, x[sl], e if vis else None, v_ij / x_star if vis else None)
+            x[sl] = estimator.begin_step(t[i], vis, x[sl], e_c if vis else None, ed_c if vis else None)
+        if camera is not None and vis and new_frame and camera_frame is not None:
+            x[sl] = camera_frame(x[sl], camera.r_m, lambda r, R_j=R_j: camera.covariance(r, R_j))
         E[i], V[i], Z[i], VIS[i], W[i] = e, v_ij, x[sl], vis, x[15:18]
         if i == K:
             break
@@ -105,13 +122,15 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
             if after is not None:
                 x[sl] = after(x[sl])
         theta, omega = system.attitude(x)
-        c = controller.step(estimator.delta(x[sl], e if vis else None), theta, omega)
+        c = controller.step(estimator.delta(x[sl], e_c if vis else None), theta, omega)
         MU[i], FT[i], U[i] = c.mu, c.f_T, c.u
 
-        def f(tt, xx, c=c, vis=vis):
+        def f(tt, xx, c=c, vis=vis, e_c=e_c, ed_c=ed_c):
             plant = quadrotor_derivatives(xx[:18], c.f_T, c.u, system.params)
             thrust = c.f_T * (xx[6:15].reshape(3, 3) @ E3)             # physical thrust vector (observer "actual")
-            if vis:
+            if vis and camera is not None:                              # noisy camera: frame held over the step
+                z_dot = estimator.derivatives(tt, xx[sl], e_c, ed_c, thrust)
+            elif vis:
                 ee, vv = system.relative(tt, xx)
                 z_dot = estimator.derivatives(tt, xx[sl], ee, vv / x_star, thrust)
             else:

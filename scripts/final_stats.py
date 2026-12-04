@@ -21,6 +21,8 @@ Run (PowerShell; keep the laptop plugged in):
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --methods always,predict,frozen --workers 7
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --aggregate
 Later: --methods ours,no_calib (same command otherwise). Paper's final C1 runs (D80): --methods ours_c1t,no_calib_c1t.
+Camera-noise check (K-c, maths note 7): --cam-px 0.5 [--cam-tau <s>] runs the same set-up with a noisy camera into
+results/phase3/camnoise/px0.5/ (the exact-camera results in final/ stay untouched).
 Kalman filter baseline (D72, maths note 6): --methods kf,kf_cv, process noise from run_phase2 --kf-q / --kf-q-cv
 defaults, which are set to the tuned values (sweep.py --param kf_q / kf_q_cv) before this runs.
 """
@@ -40,7 +42,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-OUT = ROOT / "results" / "phase3" / "final"
+OUT = ROOT / "results" / "phase3" / "final"                    # exact camera (D15)
+CAM_OUT = ROOT / "results" / "phase3" / "camnoise"            # camera-noise check (K-c, note 7): camnoise/px<cam_px>
 SEEDS = tuple(range(100, 130))
 SCENARIO_ARGS = {"A2": ["--scenario", "A", "--t-hidden", "2"], "A5": ["--scenario", "A", "--t-hidden", "5"],
                  "B1": ["--scenario", "B1"], "B2": ["--scenario", "B2"],
@@ -65,8 +68,13 @@ def weights_path(controller: str, follower: int) -> Path:
     return ROOT / "results" / "phase3" / "q_trial" / f"weights_f{follower}_q{STIFF_Q}.npz"
 
 
-def job_path(set_name, scenario, follower, controller, seed, method) -> Path:
-    return OUT / set_name / "jobs" / f"{scenario}_f{follower}_{controller}_s{seed}_{method}.csv"
+def out_root(cam_px: float) -> Path:
+    """Results folder: final/ for the exact camera, camnoise/px<cam_px>/ for a noisy camera (note 7)."""
+    return OUT if cam_px <= 0.0 else CAM_OUT / f"px{cam_px:g}"
+
+
+def job_path(out, set_name, scenario, follower, controller, seed, method) -> Path:
+    return out / set_name / "jobs" / f"{scenario}_f{follower}_{controller}_s{seed}_{method}.csv"
 
 
 def run_job(job):
@@ -74,14 +82,16 @@ def run_job(job):
     from vsfc.config import load_case_study
     from vsfc.sim.phase2 import simulate_phase2
 
-    set_name, scenario, follower, controller, seed, method, T = job
-    path = job_path(*job[:6])
+    set_name, scenario, follower, controller, seed, method, T, cam = job
+    out = out_root(cam["px"])
+    path = job_path(out, *job[:6])
     if path.exists():
         return path
     t0 = time.time()
     argv = SCENARIO_ARGS[scenario] + ["--follower", str(follower), "--seed", str(seed), "--world-seed", str(seed),
                                       "--zeta", str(SETS[set_name]["zeta"]), "--T", str(T),
-                                      "--outer-weights", str(weights_path(controller, follower))]
+                                      "--outer-weights", str(weights_path(controller, follower)),
+                                      "--cam-px", str(cam["px"]), "--cam-tau", str(cam["tau"])]
     args = rp.make_parser().parse_args(argv)
     case = load_case_study()
     fol, scen, _, system = rp.setup(args, case)
@@ -92,8 +102,10 @@ def run_job(job):
            "tau_c": tau_c if method in TAU_C_METHODS else float("nan"), "diverged": 0, "failure": ""}
     if method in rp.C1_METHODS:
         row.update(omega_a=args.omega_a, fade=args.fade)
+    if cam["px"] > 0.0:
+        row.update(cam_px=cam["px"], cam_hz=args.cam_hz, cam_tau=args.cam_tau)
     try:
-        tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
+        tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h, camera=rp.make_camera(args, case, fol))
     except ValueError as exc:                                     # formation lost (E28)
         row.update(diverged=1, failure=str(exc))
         print(f"DIVERGED {path.name}: {exc}", flush=True)
@@ -112,7 +124,7 @@ def run_job(job):
     return path
 
 
-def aggregate() -> None:
+def aggregate(OUT: Path = OUT) -> None:
     """Per-run table (all.csv, with extra formation errors vs 'always') and a median [max] summary per case."""
     lines = []
     for set_name in SETS:
@@ -165,10 +177,14 @@ def main(argv=None):
     ap.add_argument("--seeds", default=None, help="comma list; default 100-129 (do not change for the paper)")
     ap.add_argument("--T", type=float, default=50.0)
     ap.add_argument("--workers", type=int, default=7)
+    ap.add_argument("--cam-px", type=float, default=0.0,
+                    help="camera-noise check (K-c, maths note 7): pixels; 0 = exact camera, results in final/")
+    ap.add_argument("--cam-tau", type=float, default=0.2, help="noisy camera e_dot filter tau_d, s (note 7 K7-b)")
     ap.add_argument("--aggregate", action="store_true")
     a = ap.parse_args(argv)
+    cam = {"px": a.cam_px, "tau": a.cam_tau}
     if a.aggregate:
-        aggregate()
+        aggregate(out_root(a.cam_px))
         return 0
     seeds = SEEDS if a.seeds is None else tuple(int(s) for s in a.seeds.split(","))
     jobs = []
@@ -178,14 +194,15 @@ def main(argv=None):
             for f in FOLLOWERS:
                 if not weights_path(controller, f).exists():
                     raise SystemExit(f"missing {weights_path(controller, f)}")
-        jobs += [(set_name, sc, f, c, s, m, a.T) for sc in cfg["scenarios"] for f in FOLLOWERS
+        jobs += [(set_name, sc, f, c, s, m, a.T, cam) for sc in cfg["scenarios"] for f in FOLLOWERS
                  for c in cfg["controllers"] for s in seeds for m in a.methods.split(",")]
-    todo = [j for j in jobs if not job_path(*j[:6]).exists()]
-    print(f"{len(jobs)} runs ({len(todo)} to do), {a.workers} workers -> {OUT.relative_to(ROOT)}", flush=True)
+    out = out_root(a.cam_px)
+    todo = [j for j in jobs if not job_path(out, *j[:6]).exists()]
+    print(f"{len(jobs)} runs ({len(todo)} to do), {a.workers} workers -> {out.relative_to(ROOT)}", flush=True)
     with Pool(a.workers) as pool:
         for _ in pool.imap_unordered(run_job, todo, chunksize=1):
             pass
-    aggregate()
+    aggregate(out)
     return 0
 
 

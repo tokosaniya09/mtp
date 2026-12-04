@@ -13,6 +13,10 @@
     fade      stage-1 fade rate of a_hat (1/s), note 4 K-b
     tau_c1    switch time (s); tokens: numbers, 'jrk' = jerk rule (note 4 §5, K-f), 'inf' = prediction only
     omega_c1  stage-2 double pole omega (1/s); tau_c follows the jerk rule
+  camera-noise check (K-c, maths note 7; needs --cam-px > 0):
+    cam_tau   e_dot differentiator time constant of the noisy camera (s), method 'ours_c1t'; the reference run
+              uses the same value (the camera feeds the reference too)
+--cam-px (pixels, default 0 = exact camera) gives every run of the sweep the noisy camera (note 7).
 Metrics include the slow velocity error (1 s low-pass, run_phase2.slow_velocity_error, D64).
 Per job (scenario, follower, seed): one full-visibility reference run ('always', for the extra formation error,
 D50) and one 'ours' run per value, all with the same leader, world and UWB noise. Scenarios:
@@ -55,6 +59,8 @@ PARAMS = {
     "tau_c1": {"values": "0,0.5,1,jrk,2,3,inf", "unit": "s", "x_label": "tau_c (s); right edge = inf",
                "method": "ours_c1"},
     "omega_c1": {"values": "1,1.5,2", "unit": "1/s", "x_label": "omega (1/s)", "method": "ours_c1"},
+    "cam_tau": {"values": "0.1,0.2,0.5", "unit": "s", "x_label": "camera e_dot filter tau_d (s)",
+                "method": "ours_c1t"},
     "kf_q": {"values": "0.004,0.013,0.04,0.13,0.4", "unit": "m^2/s^5", "x_label": "kf jerk PSD q (m^2/s^5)",
              "method": "kf", "log": True},
     "kf_q_cv": {"values": "0.004,0.013,0.04,0.13,0.4", "unit": "m^2/s^3", "x_label": "kf_cv acceleration PSD q (m^2/s^3)",
@@ -84,6 +90,8 @@ def apply_value(args, param: str, tok: str) -> None:
         args.tau_c = None if tok == "jrk" else float(tok)
     elif param == "omega_c1":
         args.omega, args.tau_c = float(tok), None
+    elif param == "cam_tau":
+        args.cam_tau = float(tok)
     elif param == "kf_q":
         args.kf_q = float(tok)
     elif param == "kf_q_cv":
@@ -98,29 +106,34 @@ def run_job(job):
     from vsfc.config import load_case_study
     from vsfc.sim.phase2 import simulate_phase2
 
-    param, key, follower, seed, values, T, out_dir = job
+    param, key, follower, seed, values, T, out_dir, cam_px = job
     path = out_dir / f"{key}_f{follower}_s{seed}.csv"
     if path.exists():
         return path
     argv = SCENARIO_ARGS[key] + ["--follower", str(follower), "--seed", str(seed), "--world-seed", str(seed),
-                                 "--T", str(T)]
+                                 "--T", str(T), "--cam-px", str(cam_px)]
     args = rp.make_parser().parse_args(argv)
     case = load_case_study()
     fol, scen, leader, system = rp.setup(args, case)
     x0 = system.initial_state(np.zeros(3), np.zeros(3), np.zeros(3))
     t0 = time.time()
-    ctrl, est, uwb, vis, _ = rp.build(args, "always", case, fol, scen)
-    ref = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
+    if param != "cam_tau":                                        # cam_tau: one reference per value (below)
+        ctrl, est, uwb, vis, _ = rp.build(args, "always", case, fol, scen)
+        ref = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h, camera=rp.make_camera(args, case, fol))
     rows = []
     for tok in values:
         apply_value(args, param, tok)
+        if param == "cam_tau":                                    # the camera also feeds the reference run
+            ctrl, est, uwb, vis, _ = rp.build(args, "always", case, fol, scen)
+            ref = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h, camera=rp.make_camera(args, case, fol))
         ctrl, est, uwb, vis, tau_c = rp.build(args, PARAMS[param]["method"], case, fol, scen)
-        tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h)
+        tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h, camera=rp.make_camera(args, case, fol))
         clr = scen.world.clearance(rp.follower_positions(system, tr)) if scen is not None else None
         row = rp.summarise(tr, ref, clr)
         rows.append({"scenario": key, "follower": follower, "seed": seed, "param": param, "label": tok,
                      "method": PARAMS[param]["method"], "omega": args.omega, "omega_a": args.omega_a,
-                     "fade": args.fade, "tau_c": tau_c, "kf_q": args.kf_q, "kf_q_cv": args.kf_q_cv, **{k: float(v) for k, v in row.items()}})
+                     "fade": args.fade, "tau_c": tau_c, "kf_q": args.kf_q, "kf_q_cv": args.kf_q_cv,
+                     "cam_px": args.cam_px, "cam_tau": args.cam_tau, **{k: float(v) for k, v in row.items()}})
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     with open(tmp, "w", newline="", encoding="utf-8") as f:
@@ -134,7 +147,7 @@ def run_job(job):
 
 def _x_value(param: str, r: dict) -> float:
     col = {"tau_c": "tau_c", "tau_c1": "tau_c", "omega": "omega", "omega_c1": "omega", "omega_a": "omega_a",
-           "fade": "fade", "kf_q": "kf_q", "kf_q_cv": "kf_q_cv"}[param]
+           "fade": "fade", "kf_q": "kf_q", "kf_q_cv": "kf_q_cv", "cam_tau": "cam_tau"}[param]
     return float(r[col])
 
 
@@ -261,16 +274,20 @@ def main(argv=None):
     ap.add_argument("--T", type=float, default=50.0)
     ap.add_argument("--workers", type=int, default=7)
     ap.add_argument("--out", default=None, help="folder under results/phase3 (default: the parameter name)")
+    ap.add_argument("--cam-px", type=float, default=0.0, help="noisy camera, pixels (K-c, maths note 7); 0 = exact")
     ap.add_argument("--aggregate", action="store_true")
     a = ap.parse_args(argv)
+    if a.param == "cam_tau" and not a.cam_px > 0.0:
+        raise SystemExit("--param cam_tau needs --cam-px > 0")
     out_dir = ROOT / "results" / "phase3" / (a.out or a.param)
     if a.aggregate:
         aggregate(out_dir, a.param)
         return 0
     values = (a.values or PARAMS[a.param]["values"]).split(",")
-    jobs = [(a.param, k, int(f), int(s), values, a.T, out_dir / "jobs") for k in a.scenarios.split(",")
+    jobs = [(a.param, k, int(f), int(s), values, a.T, out_dir / "jobs", a.cam_px) for k in a.scenarios.split(",")
             for f in a.followers.split(",") for s in a.seeds.split(",")]
-    print(f"{a.param}: {len(jobs)} jobs x {len(values) + 1} runs, {a.workers} workers -> "
+    n_runs = 2 * len(values) if a.param == "cam_tau" else len(values) + 1
+    print(f"{a.param}: {len(jobs)} jobs x {n_runs} runs, {a.workers} workers -> "
           f"{out_dir.relative_to(ROOT)}", flush=True)
     with Pool(a.workers) as pool:
         for _ in pool.imap_unordered(run_job, jobs):

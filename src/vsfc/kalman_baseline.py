@@ -17,6 +17,11 @@ applies the UWB update to the integrated state. Estimator state in the simulator
                                          estimate while hidden (e_hat = r_hat / x* - s*, v_hat = v_hat_kf)
     z[7:]   = KF mean (n = 9 'ca', 6 'cv'); its covariance P is held here (not integrated).
 Handovers as ours (note 6 §5): hidden -> visible e_hat <- camera, v_hat kept, zeta_hat runs again.
+Camera measurement, `cam_mode`:
+    'pos_vel' (default, exact camera D15): y_c = [r; v] from e and e_dot at cam_rate_hz with R_cam (K1, note 6 §4)
+    'pos'     (camera-noise check K-c, maths note 7 §4, proposal (i)): position only, one update per new camera
+              frame through `camera_frame(z, r_m, R_c)` with the frame's true covariance; the KF estimates the
+              velocity itself (no differenced frames).
 Plant-agnostic (working rule 10).
 """
 
@@ -77,9 +82,12 @@ class KalmanBaselineEstimator:
     def __init__(self, observer: AdaptiveVelocityObserver, s_star: np.ndarray, x_star: float, m_j: float, g: float,
                  model: str, q: float, sigma_d: float, sigma_theta: float, h: float, sigma_cp: float = 0.02,
                  sigma_cv: float = 0.05, cam_rate_hz: float = 50.0, p0=(0.1, 0.2, 0.2), calibrate: bool = True,
-                 calibrator: DirectionBiasCalibrator | None = None):
+                 calibrator: DirectionBiasCalibrator | None = None, cam_mode: str = "pos_vel"):
         if model not in MODELS:
             raise ValueError(f"model must be one of {tuple(MODELS)}")
+        if cam_mode not in ("pos_vel", "pos"):
+            raise ValueError("cam_mode must be 'pos_vel' or 'pos'")
+        self.cam_mode = cam_mode
         self.observer, self.s_star, self.x_star = observer, np.asarray(s_star, float), float(x_star)
         self.m_j, self.g, self.model, self.q = float(m_j), float(g), model, float(q)
         self.sigma_d, self.sigma_theta = float(sigma_d), float(sigma_theta)
@@ -132,7 +140,7 @@ class KalmanBaselineEstimator:
             e_meas = np.asarray(e_meas, float)
             if not self.visible:                                 # hidden -> visible: e_hat <- camera, v_hat kept
                 z[0:3] = e_meas
-            if t - self.t_cam >= self.cam_period - 1e-9 or not self.visible:
+            if self.cam_mode == "pos_vel" and (t - self.t_cam >= self.cam_period - 1e-9 or not self.visible):
                 y = np.concatenate([self.x_star * (e_meas + self.s_star), self.x_star * np.asarray(e_dot_meas, float)])
                 z[7:], self.P = kf_update(z[7:], self.P, y, self.H_cam, self.R_cam)
                 self.t_cam = t
@@ -142,6 +150,20 @@ class KalmanBaselineEstimator:
                 self.z_meas = None
             z = self._sync(z)
         self.visible = bool(visible)
+        return z
+
+    def camera_frame(self, z: np.ndarray, r_m: np.ndarray, R_c) -> np.ndarray:
+        """'pos' mode: one new camera frame, relative position r_m (virtual frame, m), as a position measurement of
+        the KF mean (note 7 §4). Called after begin_step (P already predicted to t). No-op in 'pos_vel' mode.
+
+        R_c: covariance (3, 3) m^2, or a function r -> covariance, which is then evaluated at the KF's predicted
+        position (standard EKF practice). [Eng] E39: evaluating the camera covariance at the measurement biases the
+        depth low, because the depth variance grows as x^4 and far frames are down-weighted (-8 mm at 4.1 m, 0.5 px)."""
+        if self.cam_mode != "pos" or self.P is None:
+            return z
+        z = np.asarray(z, float).copy()
+        R = R_c(z[7:10].copy()) if callable(R_c) else np.asarray(R_c, float)
+        z[7:], self.P = kf_update(z[7:], self.P, np.asarray(r_m, float), self.H_uwb, R)
         return z
 
     def uwb_sample(self, d: float, b: np.ndarray, R_j: np.ndarray) -> None:
