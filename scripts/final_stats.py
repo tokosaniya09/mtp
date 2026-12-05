@@ -22,7 +22,8 @@ Run (PowerShell; keep the laptop plugged in):
     .\\.venv\\Scripts\\python.exe scripts\\final_stats.py --aggregate
 Later: --methods ours,no_calib (same command otherwise). Paper's final C1 runs (D80): --methods ours_c1t,no_calib_c1t.
 Camera-noise check (K-c, maths note 7): --cam-px 0.5 [--cam-tau <s>] runs the same set-up with a noisy camera into
-results/phase3/camnoise/px0.5/ (the exact-camera results in final/ stay untouched).
+results/phase3/camnoise/px0.5/ (the exact-camera results in final/ stay untouched). --kf-q / --kf-q-cv override
+the Kalman process noise (re-checked at the noisy camera, D83; chosen by scripts/camnoise_chain.py).
 Kalman filter baseline (D72, maths note 6): --methods kf,kf_cv, process noise from run_phase2 --kf-q / --kf-q-cv
 defaults, which are set to the tuned values (sweep.py --param kf_q / kf_q_cv) before this runs.
 """
@@ -92,6 +93,9 @@ def run_job(job):
                                       "--zeta", str(SETS[set_name]["zeta"]), "--T", str(T),
                                       "--outer-weights", str(weights_path(controller, follower)),
                                       "--cam-px", str(cam["px"]), "--cam-tau", str(cam["tau"])]
+    for opt, key in (("--kf-q", "kf_q"), ("--kf-q-cv", "kf_q_cv")):  # KF q override (camera-noise check, D83)
+        if cam.get(key) is not None:
+            argv += [opt, str(cam[key])]
     args = rp.make_parser().parse_args(argv)
     case = load_case_study()
     fol, scen, _, system = rp.setup(args, case)
@@ -102,6 +106,8 @@ def run_job(job):
            "tau_c": tau_c if method in TAU_C_METHODS else float("nan"), "diverged": 0, "failure": ""}
     if method in rp.C1_METHODS:
         row.update(omega_a=args.omega_a, fade=args.fade)
+    if method in ("kf", "kf_cv"):
+        row.update(kf_q=args.kf_q if method == "kf" else args.kf_q_cv)
     if cam["px"] > 0.0:
         row.update(cam_px=cam["px"], cam_hz=args.cam_hz, cam_tau=args.cam_tau)
     try:
@@ -180,9 +186,12 @@ def main(argv=None):
     ap.add_argument("--cam-px", type=float, default=0.0,
                     help="camera-noise check (K-c, maths note 7): pixels; 0 = exact camera, results in final/")
     ap.add_argument("--cam-tau", type=float, default=0.2, help="noisy camera e_dot filter tau_d, s (note 7 K7-b)")
+    ap.add_argument("--kf-q", type=float, default=None,
+                    help="kf process noise override (default: run_phase2's, D73); camera-noise check: D83 rule")
+    ap.add_argument("--kf-q-cv", type=float, default=None, help="kf_cv process noise override, as --kf-q")
     ap.add_argument("--aggregate", action="store_true")
     a = ap.parse_args(argv)
-    cam = {"px": a.cam_px, "tau": a.cam_tau}
+    cam = {"px": a.cam_px, "tau": a.cam_tau, "kf_q": a.kf_q, "kf_q_cv": a.kf_q_cv}   # per-run settings for the workers
     if a.aggregate:
         aggregate(out_root(a.cam_px))
         return 0

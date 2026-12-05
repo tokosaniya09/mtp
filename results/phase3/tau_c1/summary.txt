@@ -1,0 +1,117 @@
+tau_c1 sweep: median [max] over seeds; est = estimation error max while hidden (m), vel = velocity estimation error max while hidden (m/s), slow = the same after a 1 s low-pass (D64), form = extra formation error max (m)
+
+A2   f2 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.316 [0.379]  vel 0.379 [0.450]  slow 0.140 [0.151]  form 0.001 [0.032]
+A2   f2 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.279 [0.314]  vel 0.332 [0.383]  slow 0.096 [0.130]  form 0.000 [0.032]
+A2   f2 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.277 [0.320]  vel 0.321 [0.361]  slow 0.098 [0.116]  form 0.000 [0.027]
+A2   f2 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.249 [0.296]  vel 0.280 [0.345]  slow 0.101 [0.126]  form 0.000 [0.046]
+A2   f2 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.238 [0.290]  vel 0.227 [0.241]  slow 0.123 [0.152]  form 0.028 [0.154]
+A2   f2 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.238 [0.290]  vel 0.227 [0.241]  slow 0.123 [0.152]  form 0.028 [0.155]
+A2   f2 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 0.238 [0.290]  vel 0.227 [0.241]  slow 0.123 [0.152]  form 0.028 [0.155]
+A2   f3 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.329 [0.376]  vel 0.393 [0.418]  slow 0.123 [0.160]  form 0.000 [0.145]
+A2   f3 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.297 [0.333]  vel 0.336 [0.408]  slow 0.092 [0.149]  form 0.000 [0.131]
+A2   f3 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.283 [0.319]  vel 0.339 [0.368]  slow 0.095 [0.135]  form 0.010 [0.121]
+A2   f3 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.256 [0.286]  vel 0.286 [0.339]  slow 0.083 [0.115]  form 0.060 [0.072]
+A2   f3 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.181 [0.233]  vel 0.215 [0.259]  slow 0.105 [0.137]  form 0.061 [0.101]
+A2   f3 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.181 [0.233]  vel 0.215 [0.259]  slow 0.105 [0.137]  form 0.061 [0.101]
+A2   f3 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 0.181 [0.233]  vel 0.215 [0.259]  slow 0.105 [0.137]  form 0.061 [0.101]
+A5   f2 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.342 [0.353]  vel 0.433 [0.456]  slow 0.149 [0.160]  form 0.000 [0.052]
+A5   f2 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.327 [0.352]  vel 0.426 [0.475]  slow 0.155 [0.166]  form 0.000 [0.054]
+A5   f2 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.334 [0.358]  vel 0.406 [0.486]  slow 0.148 [0.160]  form 0.000 [0.049]
+A5   f2 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.340 [0.351]  vel 0.427 [0.473]  slow 0.139 [0.160]  form 0.000 [0.050]
+A5   f2 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.347 [0.353]  vel 0.444 [0.479]  slow 0.167 [0.196]  form 0.000 [0.055]
+A5   f2 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.554 [0.626]  vel 0.532 [0.670]  slow 0.240 [0.317]  form 0.162 [0.324]
+A5   f2 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 1.247 [1.896]  vel 0.476 [0.736]  slow 0.405 [0.625]  form 0.899 [1.640]
+A5   f3 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.344 [0.365]  vel 0.426 [0.455]  slow 0.139 [0.157]  form 0.031 [0.174]
+A5   f3 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.328 [0.362]  vel 0.421 [0.473]  slow 0.154 [0.160]  form 0.032 [0.178]
+A5   f3 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.334 [0.370]  vel 0.404 [0.490]  slow 0.146 [0.154]  form 0.037 [0.174]
+A5   f3 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.339 [0.365]  vel 0.420 [0.464]  slow 0.142 [0.146]  form 0.045 [0.171]
+A5   f3 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.346 [0.363]  vel 0.390 [0.461]  slow 0.157 [0.181]  form 0.065 [0.171]
+A5   f3 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.520 [0.628]  vel 0.485 [0.524]  slow 0.238 [0.319]  form 0.205 [0.293]
+A5   f3 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 1.389 [1.910]  vel 0.515 [0.740]  slow 0.439 [0.629]  form 0.865 [1.725]
+B1T  f2 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.343 [0.364]  vel 0.385 [0.401]  slow 0.144 [0.185]  form -0.026 [0.032]
+B1T  f2 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.307 [0.358]  vel 0.371 [0.382]  slow 0.147 [0.169]  form -0.025 [0.000]
+B1T  f2 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.250 [0.303]  vel 0.364 [0.419]  slow 0.155 [0.184]  form 0.030 [0.070]
+B1T  f2 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.237 [0.327]  vel 0.275 [0.355]  slow 0.152 [0.233]  form 0.047 [0.152]
+B1T  f2 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.258 [0.493]  vel 0.333 [0.417]  slow 0.180 [0.290]  form 0.047 [0.361]
+B1T  f2 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.269 [0.493]  vel 0.333 [0.417]  slow 0.180 [0.290]  form 0.047 [0.361]
+B1T  f2 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 0.269 [0.493]  vel 0.333 [0.417]  slow 0.180 [0.290]  form 0.047 [0.361]
+B1T  f3 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.325 [0.373]  vel 0.415 [0.506]  slow 0.146 [0.235]  form 0.050 [0.107]
+B1T  f3 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.295 [0.326]  vel 0.380 [0.459]  slow 0.119 [0.196]  form 0.040 [0.095]
+B1T  f3 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.272 [0.296]  vel 0.346 [0.439]  slow 0.120 [0.233]  form 0.043 [0.151]
+B1T  f3 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.231 [0.372]  vel 0.318 [0.433]  slow 0.150 [0.258]  form 0.052 [0.185]
+B1T  f3 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.355 [0.484]  vel 0.301 [0.464]  slow 0.188 [0.278]  form 0.153 [0.267]
+B1T  f3 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.418 [0.868]  vel 0.301 [0.610]  slow 0.196 [0.410]  form 0.154 [0.496]
+B1T  f3 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 0.418 [0.868]  vel 0.301 [0.610]  slow 0.196 [0.410]  form 0.154 [0.496]
+B2T  f2 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.353 [0.382]  vel 0.412 [0.511]  slow 0.146 [0.163]  form -0.056 [-0.051]
+B2T  f2 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.354 [0.383]  vel 0.411 [0.509]  slow 0.146 [0.163]  form -0.056 [-0.051]
+B2T  f2 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.354 [0.387]  vel 0.411 [0.509]  slow 0.146 [0.163]  form -0.056 [-0.051]
+B2T  f2 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.354 [0.385]  vel 0.411 [0.509]  slow 0.146 [0.163]  form -0.055 [-0.051]
+B2T  f2 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.322 [0.390]  vel 0.411 [0.529]  slow 0.175 [0.177]  form -0.048 [-0.042]
+B2T  f2 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.630 [0.630]  vel 0.600 [0.704]  slow 0.273 [0.274]  form 0.200 [0.211]
+B2T  f2 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 1.517 [1.517]  vel 0.355 [0.355]  slow 0.338 [0.338]  form 0.956 [0.956]
+B2T  f3 tau_c1    0 ( 0.00 s, tau_c  0.00 s) n=5: est 0.364 [0.397]  vel 0.430 [0.505]  slow 0.143 [0.153]  form 0.155 [0.210]
+B2T  f3 tau_c1  0.5 ( 0.50 s, tau_c  0.50 s) n=5: est 0.373 [0.397]  vel 0.430 [0.503]  slow 0.148 [0.153]  form 0.155 [0.210]
+B2T  f3 tau_c1    1 ( 1.00 s, tau_c  1.00 s) n=5: est 0.364 [0.396]  vel 0.430 [0.502]  slow 0.150 [0.158]  form 0.154 [0.211]
+B2T  f3 tau_c1  jrk ( 1.43 s, tau_c  1.43 s) n=5: est 0.365 [0.396]  vel 0.430 [0.499]  slow 0.150 [0.159]  form 0.154 [0.210]
+B2T  f3 tau_c1    2 ( 2.00 s, tau_c  2.00 s) n=5: est 0.365 [0.400]  vel 0.430 [0.499]  slow 0.150 [0.157]  form 0.154 [0.210]
+B2T  f3 tau_c1    3 ( 3.00 s, tau_c  3.00 s) n=5: est 0.343 [0.403]  vel 0.429 [0.516]  slow 0.180 [0.182]  form 0.158 [0.217]
+B2T  f3 tau_c1  inf (  inf s, tau_c   inf s) n=5: est 1.556 [1.556]  vel 0.345 [0.345]  slow 0.329 [0.329]  form 1.056 [1.056]
+
+smoothness over the hidden steps (median; ref = always-visible run, same window): mu rate RMS (N/s), body rate RMS (rad/s), torque RMS (N m)
+
+A2   f2 tau_c1    0: mu_rate 3.260 (ref 0.072)  body_rate 0.1461 (ref 0.0049)  torque 0.04180 (ref 0.00002)
+A2   f2 tau_c1  0.5: mu_rate 2.903 (ref 0.072)  body_rate 0.1282 (ref 0.0049)  torque 0.03567 (ref 0.00002)
+A2   f2 tau_c1    1: mu_rate 2.439 (ref 0.072)  body_rate 0.1072 (ref 0.0049)  torque 0.03069 (ref 0.00002)
+A2   f2 tau_c1  jrk: mu_rate 1.872 (ref 0.072)  body_rate 0.0720 (ref 0.0049)  torque 0.02142 (ref 0.00002)
+A2   f2 tau_c1    2: mu_rate 1.196 (ref 0.072)  body_rate 0.0021 (ref 0.0049)  torque 0.00007 (ref 0.00002)
+A2   f2 tau_c1    3: mu_rate 1.190 (ref 0.072)  body_rate 0.0021 (ref 0.0049)  torque 0.00007 (ref 0.00002)
+A2   f2 tau_c1  inf: mu_rate 1.190 (ref 0.072)  body_rate 0.0021 (ref 0.0049)  torque 0.00007 (ref 0.00002)
+A2   f3 tau_c1    0: mu_rate 3.506 (ref 0.097)  body_rate 0.1062 (ref 0.0042)  torque 0.02923 (ref 0.00002)
+A2   f3 tau_c1  0.5: mu_rate 3.155 (ref 0.097)  body_rate 0.0900 (ref 0.0042)  torque 0.02525 (ref 0.00002)
+A2   f3 tau_c1    1: mu_rate 2.633 (ref 0.097)  body_rate 0.0754 (ref 0.0042)  torque 0.02175 (ref 0.00002)
+A2   f3 tau_c1  jrk: mu_rate 2.026 (ref 0.097)  body_rate 0.0500 (ref 0.0042)  torque 0.01510 (ref 0.00002)
+A2   f3 tau_c1    2: mu_rate 0.954 (ref 0.097)  body_rate 0.0014 (ref 0.0042)  torque 0.00009 (ref 0.00002)
+A2   f3 tau_c1    3: mu_rate 0.948 (ref 0.097)  body_rate 0.0014 (ref 0.0042)  torque 0.00009 (ref 0.00002)
+A2   f3 tau_c1  inf: mu_rate 0.948 (ref 0.097)  body_rate 0.0014 (ref 0.0042)  torque 0.00009 (ref 0.00002)
+A5   f2 tau_c1    0: mu_rate 3.212 (ref 0.076)  body_rate 0.1474 (ref 0.0047)  torque 0.04139 (ref 0.00003)
+A5   f2 tau_c1  0.5: mu_rate 3.027 (ref 0.076)  body_rate 0.1387 (ref 0.0047)  torque 0.03846 (ref 0.00003)
+A5   f2 tau_c1    1: mu_rate 2.871 (ref 0.076)  body_rate 0.1320 (ref 0.0047)  torque 0.03680 (ref 0.00003)
+A5   f2 tau_c1  jrk: mu_rate 2.708 (ref 0.076)  body_rate 0.1241 (ref 0.0047)  torque 0.03434 (ref 0.00003)
+A5   f2 tau_c1    2: mu_rate 2.481 (ref 0.076)  body_rate 0.1114 (ref 0.0047)  torque 0.03138 (ref 0.00003)
+A5   f2 tau_c1    3: mu_rate 2.165 (ref 0.076)  body_rate 0.0992 (ref 0.0047)  torque 0.02591 (ref 0.00003)
+A5   f2 tau_c1  inf: mu_rate 4.089 (ref 0.076)  body_rate 0.0020 (ref 0.0047)  torque 0.00004 (ref 0.00003)
+A5   f3 tau_c1    0: mu_rate 3.470 (ref 0.101)  body_rate 0.1026 (ref 0.0042)  torque 0.02892 (ref 0.00002)
+A5   f3 tau_c1  0.5: mu_rate 3.242 (ref 0.101)  body_rate 0.0968 (ref 0.0042)  torque 0.02705 (ref 0.00002)
+A5   f3 tau_c1    1: mu_rate 3.095 (ref 0.101)  body_rate 0.0914 (ref 0.0042)  torque 0.02582 (ref 0.00002)
+A5   f3 tau_c1  jrk: mu_rate 2.939 (ref 0.101)  body_rate 0.0864 (ref 0.0042)  torque 0.02417 (ref 0.00002)
+A5   f3 tau_c1    2: mu_rate 2.656 (ref 0.101)  body_rate 0.0786 (ref 0.0042)  torque 0.02202 (ref 0.00002)
+A5   f3 tau_c1    3: mu_rate 2.319 (ref 0.101)  body_rate 0.0685 (ref 0.0042)  torque 0.01810 (ref 0.00002)
+A5   f3 tau_c1  inf: mu_rate 4.167 (ref 0.101)  body_rate 0.0017 (ref 0.0042)  torque 0.00005 (ref 0.00002)
+B1T  f2 tau_c1    0: mu_rate 3.332 (ref 0.135)  body_rate 0.1409 (ref 0.0107)  torque 0.03945 (ref 0.00009)
+B1T  f2 tau_c1  0.5: mu_rate 2.784 (ref 0.135)  body_rate 0.1008 (ref 0.0107)  torque 0.02912 (ref 0.00009)
+B1T  f2 tau_c1    1: mu_rate 1.879 (ref 0.136)  body_rate 0.0524 (ref 0.0108)  torque 0.01460 (ref 0.00009)
+B1T  f2 tau_c1  jrk: mu_rate 1.470 (ref 0.136)  body_rate 0.0394 (ref 0.0108)  torque 0.00782 (ref 0.00009)
+B1T  f2 tau_c1    2: mu_rate 1.278 (ref 0.136)  body_rate 0.0078 (ref 0.0108)  torque 0.00049 (ref 0.00009)
+B1T  f2 tau_c1    3: mu_rate 1.282 (ref 0.136)  body_rate 0.0066 (ref 0.0108)  torque 0.00040 (ref 0.00009)
+B1T  f2 tau_c1  inf: mu_rate 1.282 (ref 0.136)  body_rate 0.0066 (ref 0.0108)  torque 0.00040 (ref 0.00009)
+B1T  f3 tau_c1    0: mu_rate 3.598 (ref 0.188)  body_rate 0.0977 (ref 0.0096)  torque 0.02765 (ref 0.00015)
+B1T  f3 tau_c1  0.5: mu_rate 2.847 (ref 0.189)  body_rate 0.0723 (ref 0.0097)  torque 0.02142 (ref 0.00015)
+B1T  f3 tau_c1    1: mu_rate 1.736 (ref 0.189)  body_rate 0.0434 (ref 0.0097)  torque 0.01130 (ref 0.00015)
+B1T  f3 tau_c1  jrk: mu_rate 1.488 (ref 0.190)  body_rate 0.0270 (ref 0.0097)  torque 0.00743 (ref 0.00015)
+B1T  f3 tau_c1    2: mu_rate 1.016 (ref 0.190)  body_rate 0.0055 (ref 0.0097)  torque 0.00116 (ref 0.00015)
+B1T  f3 tau_c1    3: mu_rate 1.312 (ref 0.190)  body_rate 0.0032 (ref 0.0097)  torque 0.00033 (ref 0.00015)
+B1T  f3 tau_c1  inf: mu_rate 1.312 (ref 0.190)  body_rate 0.0032 (ref 0.0097)  torque 0.00033 (ref 0.00015)
+B2T  f2 tau_c1    0: mu_rate 3.127 (ref 0.083)  body_rate 0.1418 (ref 0.0066)  torque 0.04059 (ref 0.00006)
+B2T  f2 tau_c1  0.5: mu_rate 3.088 (ref 0.083)  body_rate 0.1401 (ref 0.0066)  torque 0.04000 (ref 0.00006)
+B2T  f2 tau_c1    1: mu_rate 3.027 (ref 0.083)  body_rate 0.1380 (ref 0.0066)  torque 0.03908 (ref 0.00006)
+B2T  f2 tau_c1  jrk: mu_rate 2.991 (ref 0.083)  body_rate 0.1368 (ref 0.0066)  torque 0.03823 (ref 0.00006)
+B2T  f2 tau_c1    2: mu_rate 2.944 (ref 0.083)  body_rate 0.1356 (ref 0.0066)  torque 0.03761 (ref 0.00006)
+B2T  f2 tau_c1    3: mu_rate 2.874 (ref 0.083)  body_rate 0.1352 (ref 0.0066)  torque 0.03690 (ref 0.00006)
+B2T  f2 tau_c1  inf: mu_rate 1.337 (ref 0.084)  body_rate 0.0001 (ref 0.0066)  torque 0.00001 (ref 0.00006)
+B2T  f3 tau_c1    0: mu_rate 3.369 (ref 0.121)  body_rate 0.1020 (ref 0.0062)  torque 0.02840 (ref 0.00013)
+B2T  f3 tau_c1  0.5: mu_rate 3.318 (ref 0.121)  body_rate 0.0993 (ref 0.0062)  torque 0.02815 (ref 0.00013)
+B2T  f3 tau_c1    1: mu_rate 3.283 (ref 0.121)  body_rate 0.0962 (ref 0.0062)  torque 0.02764 (ref 0.00013)
+B2T  f3 tau_c1  jrk: mu_rate 3.235 (ref 0.121)  body_rate 0.0949 (ref 0.0062)  torque 0.02731 (ref 0.00013)
+B2T  f3 tau_c1    2: mu_rate 3.173 (ref 0.121)  body_rate 0.0935 (ref 0.0062)  torque 0.02637 (ref 0.00013)
+B2T  f3 tau_c1    3: mu_rate 3.068 (ref 0.121)  body_rate 0.0915 (ref 0.0062)  torque 0.02542 (ref 0.00013)
+B2T  f3 tau_c1  inf: mu_rate 1.298 (ref 0.121)  body_rate 0.0000 (ref 0.0062)  torque 0.00000 (ref 0.00013)

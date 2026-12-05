@@ -1,0 +1,53 @@
+cam_tau sweep: median [max] over seeds; est = estimation error max while hidden (m), vel = velocity estimation error max while hidden (m/s), slow = the same after a 1 s low-pass (D64), form = extra formation error max (m)
+
+A2   f2 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.396 [0.568]  vel 0.341 [0.467]  slow 0.212 [0.284]  form 0.028 [0.170]
+A2   f2 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.298 [0.395]  vel 0.308 [0.331]  slow 0.146 [0.185]  form 0.001 [0.102]
+A2   f2 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.304 [0.340]  vel 0.303 [0.380]  slow 0.154 [0.205]  form 0.000 [0.077]
+A2   f3 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.677 [1.065]  vel 0.609 [0.791]  slow 0.313 [0.539]  form 0.182 [0.370]
+A2   f3 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.450 [0.617]  vel 0.425 [0.498]  slow 0.217 [0.289]  form 0.078 [0.207]
+A2   f3 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.284 [0.421]  vel 0.313 [0.431]  slow 0.150 [0.198]  form 0.045 [0.141]
+A5   f2 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.410 [0.741]  vel 0.457 [0.637]  slow 0.224 [0.377]  form 0.057 [0.075]
+A5   f2 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.354 [0.437]  vel 0.436 [0.475]  slow 0.178 [0.203]  form 0.013 [0.060]
+A5   f2 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.342 [0.350]  vel 0.423 [0.507]  slow 0.167 [0.174]  form 0.000 [0.040]
+A5   f3 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.676 [1.264]  vel 0.556 [1.009]  slow 0.325 [0.660]  form 0.145 [0.246]
+A5   f3 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.438 [0.845]  vel 0.517 [0.660]  slow 0.242 [0.421]  form 0.107 [0.197]
+A5   f3 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.351 [0.481]  vel 0.463 [0.476]  slow 0.206 [0.218]  form 0.058 [0.153]
+B1T  f2 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.661 [1.191]  vel 0.526 [1.243]  slow 0.317 [0.903]  form 0.211 [1.286]
+B1T  f2 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.455 [0.849]  vel 0.531 [0.761]  slow 0.267 [0.407]  form 0.157 [0.513]
+B1T  f2 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.556 [0.835]  vel 0.462 [0.776]  slow 0.371 [0.611]  form 0.223 [1.167]
+B1T  f3 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.645 [0.770]  vel 0.665 [0.786]  slow 0.423 [0.432]  form 0.400 [0.511]
+B1T  f3 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.436 [0.636]  vel 0.507 [0.601]  slow 0.301 [0.407]  form 0.309 [0.399]
+B1T  f3 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.437 [0.991]  vel 0.461 [0.915]  slow 0.269 [0.632]  form 0.308 [0.759]
+B2T  f2 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.385 [0.689]  vel 0.431 [0.726]  slow 0.159 [0.436]  form 0.125 [0.457]
+B2T  f2 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.347 [0.418]  vel 0.411 [0.530]  slow 0.160 [0.280]  form 0.090 [0.211]
+B2T  f2 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.348 [0.387]  vel 0.411 [0.519]  slow 0.161 [0.178]  form 0.007 [0.016]
+B2T  f3 cam_tau  0.1 ( 0.10 s, tau_c  1.43 s) n=5: est 0.397 [0.441]  vel 0.429 [0.511]  slow 0.170 [0.256]  form 0.138 [0.189]
+B2T  f3 cam_tau  0.2 ( 0.20 s, tau_c  1.43 s) n=5: est 0.365 [0.405]  vel 0.429 [0.509]  slow 0.153 [0.169]  form 0.114 [0.182]
+B2T  f3 cam_tau  0.5 ( 0.50 s, tau_c  1.43 s) n=5: est 0.364 [0.399]  vel 0.429 [0.503]  slow 0.146 [0.153]  form 0.104 [0.159]
+
+smoothness over the hidden steps (median; ref = always-visible run, same window): mu rate RMS (N/s), body rate RMS (rad/s), torque RMS (N m)
+
+A2   f2 cam_tau  0.1: mu_rate 2.110 (ref 6.336)  body_rate 0.0857 (ref 0.2306)  torque 0.02221 (ref 0.09440)
+A2   f2 cam_tau  0.2: mu_rate 2.019 (ref 5.167)  body_rate 0.0735 (ref 0.1006)  torque 0.02173 (ref 0.05098)
+A2   f2 cam_tau  0.5: mu_rate 2.001 (ref 5.061)  body_rate 0.0767 (ref 0.0551)  torque 0.02193 (ref 0.04080)
+A2   f3 cam_tau  0.1: mu_rate 2.515 (ref 15.110)  body_rate 0.0906 (ref 0.4550)  torque 0.02050 (ref 0.19461)
+A2   f3 cam_tau  0.2: mu_rate 2.330 (ref 8.553)  body_rate 0.0663 (ref 0.2399)  torque 0.01779 (ref 0.10007)
+A2   f3 cam_tau  0.5: mu_rate 2.212 (ref 5.614)  body_rate 0.0573 (ref 0.1037)  torque 0.01595 (ref 0.04659)
+A5   f2 cam_tau  0.1: mu_rate 2.752 (ref 7.321)  body_rate 0.1314 (ref 0.2850)  torque 0.03450 (ref 0.11816)
+A5   f2 cam_tau  0.2: mu_rate 2.717 (ref 5.264)  body_rate 0.1270 (ref 0.1192)  torque 0.03435 (ref 0.05619)
+A5   f2 cam_tau  0.5: mu_rate 2.717 (ref 5.050)  body_rate 0.1252 (ref 0.0575)  torque 0.03432 (ref 0.04119)
+A5   f3 cam_tau  0.1: mu_rate 3.082 (ref 15.860)  body_rate 0.1011 (ref 0.4761)  torque 0.02537 (ref 0.20474)
+A5   f3 cam_tau  0.2: mu_rate 2.976 (ref 8.741)  body_rate 0.0912 (ref 0.2455)  torque 0.02447 (ref 0.10334)
+A5   f3 cam_tau  0.5: mu_rate 2.947 (ref 5.633)  body_rate 0.0877 (ref 0.1048)  torque 0.02444 (ref 0.04729)
+B1T  f2 cam_tau  0.1: mu_rate 2.213 (ref 8.201)  body_rate 0.0729 (ref 0.3494)  torque 0.01637 (ref 0.14424)
+B1T  f2 cam_tau  0.2: mu_rate 1.928 (ref 5.508)  body_rate 0.0513 (ref 0.1400)  torque 0.01055 (ref 0.06283)
+B1T  f2 cam_tau  0.5: mu_rate 2.494 (ref 5.014)  body_rate 0.0304 (ref 0.0617)  torque 0.00860 (ref 0.04157)
+B1T  f3 cam_tau  0.1: mu_rate 2.761 (ref 17.476)  body_rate 0.0707 (ref 0.5067)  torque 0.02364 (ref 0.22511)
+B1T  f3 cam_tau  0.2: mu_rate 2.221 (ref 9.022)  body_rate 0.0401 (ref 0.2499)  torque 0.01456 (ref 0.10881)
+B1T  f3 cam_tau  0.5: mu_rate 2.340 (ref 5.694)  body_rate 0.0562 (ref 0.1061)  torque 0.01070 (ref 0.04844)
+B2T  f2 cam_tau  0.1: mu_rate 3.040 (ref 6.836)  body_rate 0.1410 (ref 0.2678)  torque 0.03827 (ref 0.10832)
+B2T  f2 cam_tau  0.2: mu_rate 3.017 (ref 5.128)  body_rate 0.1386 (ref 0.1126)  torque 0.03830 (ref 0.05258)
+B2T  f2 cam_tau  0.5: mu_rate 3.005 (ref 4.999)  body_rate 0.1378 (ref 0.0558)  torque 0.03827 (ref 0.04061)
+B2T  f3 cam_tau  0.1: mu_rate 3.285 (ref 15.298)  body_rate 0.0973 (ref 0.4582)  torque 0.02716 (ref 0.19538)
+B2T  f3 cam_tau  0.2: mu_rate 3.266 (ref 8.537)  body_rate 0.0956 (ref 0.2353)  torque 0.02723 (ref 0.09974)
+B2T  f3 cam_tau  0.5: mu_rate 3.244 (ref 5.552)  body_rate 0.0948 (ref 0.1017)  torque 0.02727 (ref 0.04628)

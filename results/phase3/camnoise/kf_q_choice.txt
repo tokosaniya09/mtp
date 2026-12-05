@@ -1,0 +1,9 @@
+KF q at the noisy camera (sigma_px 0.5), D83 rule, TOL 0.06 m, 2026-12-05 13:01
+kf: q  worst-seed extra formation (m)  median command rate (N/s)  rows
+  0.004      0.228     7.09   8
+  0.013      0.168    11.08   8   <- chosen
+  0.04       0.157    16.75   8
+kf_cv: q  worst-seed extra formation (m)  median command rate (N/s)  rows
+  0.04       0.316    16.19   8
+  0.13       0.226    28.90   8   <- chosen
+  0.4        0.275    49.55   8

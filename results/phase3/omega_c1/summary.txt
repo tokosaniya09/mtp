@@ -1,0 +1,53 @@
+omega_c1 sweep: median [max] over seeds; est = estimation error max while hidden (m), vel = velocity estimation error max while hidden (m/s), slow = the same after a 1 s low-pass (D64), form = extra formation error max (m)
+
+A2   f2 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.237 [0.263]  vel 0.224 [0.260]  slow 0.091 [0.126]  form 0.000 [0.037]
+A2   f2 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.249 [0.296]  vel 0.280 [0.345]  slow 0.101 [0.126]  form 0.000 [0.046]
+A2   f2 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.275 [0.350]  vel 0.350 [0.495]  slow 0.110 [0.138]  form 0.000 [0.063]
+A2   f3 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.231 [0.249]  vel 0.216 [0.250]  slow 0.094 [0.109]  form 0.057 [0.090]
+A2   f3 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.256 [0.286]  vel 0.286 [0.339]  slow 0.083 [0.115]  form 0.060 [0.072]
+A2   f3 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.276 [0.337]  vel 0.342 [0.505]  slow 0.096 [0.130]  form 0.059 [0.073]
+A5   f2 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.269 [0.315]  vel 0.319 [0.342]  slow 0.160 [0.177]  form 0.060 [0.089]
+A5   f2 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.340 [0.351]  vel 0.427 [0.473]  slow 0.139 [0.160]  form 0.000 [0.050]
+A5   f2 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.356 [0.394]  vel 0.540 [0.627]  slow 0.154 [0.180]  form 0.000 [0.034]
+A5   f3 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.266 [0.312]  vel 0.306 [0.320]  slow 0.139 [0.171]  form 0.093 [0.317]
+A5   f3 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.339 [0.365]  vel 0.420 [0.464]  slow 0.142 [0.146]  form 0.045 [0.171]
+A5   f3 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.356 [0.411]  vel 0.561 [0.590]  slow 0.157 [0.167]  form 0.033 [0.094]
+B1T  f2 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.237 [0.311]  vel 0.267 [0.342]  slow 0.152 [0.232]  form 0.047 [0.152]
+B1T  f2 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.237 [0.327]  vel 0.275 [0.355]  slow 0.152 [0.233]  form 0.047 [0.152]
+B1T  f2 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.251 [0.342]  vel 0.333 [0.364]  slow 0.153 [0.234]  form 0.046 [0.152]
+B1T  f3 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.216 [0.331]  vel 0.302 [0.408]  slow 0.144 [0.247]  form 0.052 [0.166]
+B1T  f3 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.231 [0.372]  vel 0.318 [0.433]  slow 0.150 [0.258]  form 0.052 [0.185]
+B1T  f3 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.243 [0.408]  vel 0.331 [0.492]  slow 0.158 [0.271]  form 0.055 [0.207]
+B2T  f2 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.292 [0.344]  vel 0.300 [0.353]  slow 0.181 [0.190]  form 0.084 [0.097]
+B2T  f2 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.354 [0.385]  vel 0.411 [0.509]  slow 0.146 [0.163]  form -0.055 [-0.051]
+B2T  f2 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.408 [0.426]  vel 0.547 [0.635]  slow 0.165 [0.173]  form -0.120 [-0.113]
+B2T  f3 omega_c1    1 ( 1.00 1/s, tau_c  1.36 s) n=5: est 0.328 [0.354]  vel 0.318 [0.347]  slow 0.181 [0.200]  form 0.287 [0.339]
+B2T  f3 omega_c1  1.5 ( 1.50 1/s, tau_c  1.43 s) n=5: est 0.365 [0.396]  vel 0.430 [0.499]  slow 0.150 [0.159]  form 0.154 [0.210]
+B2T  f3 omega_c1    2 ( 2.00 1/s, tau_c  1.48 s) n=5: est 0.420 [0.443]  vel 0.584 [0.629]  slow 0.166 [0.174]  form 0.087 [0.149]
+
+smoothness over the hidden steps (median; ref = always-visible run, same window): mu rate RMS (N/s), body rate RMS (rad/s), torque RMS (N m)
+
+A2   f2 omega_c1    1: mu_rate 1.298 (ref 0.072)  body_rate 0.0475 (ref 0.0049)  torque 0.01343 (ref 0.00002)
+A2   f2 omega_c1  1.5: mu_rate 1.872 (ref 0.072)  body_rate 0.0720 (ref 0.0049)  torque 0.02142 (ref 0.00002)
+A2   f2 omega_c1    2: mu_rate 2.527 (ref 0.072)  body_rate 0.1040 (ref 0.0049)  torque 0.03109 (ref 0.00002)
+A2   f3 omega_c1    1: mu_rate 1.350 (ref 0.097)  body_rate 0.0328 (ref 0.0042)  torque 0.00950 (ref 0.00002)
+A2   f3 omega_c1  1.5: mu_rate 2.026 (ref 0.097)  body_rate 0.0500 (ref 0.0042)  torque 0.01510 (ref 0.00002)
+A2   f3 omega_c1    2: mu_rate 2.693 (ref 0.097)  body_rate 0.0723 (ref 0.0042)  torque 0.02186 (ref 0.00002)
+A5   f2 omega_c1    1: mu_rate 1.702 (ref 0.076)  body_rate 0.0762 (ref 0.0047)  torque 0.02074 (ref 0.00003)
+A5   f2 omega_c1  1.5: mu_rate 2.708 (ref 0.076)  body_rate 0.1241 (ref 0.0047)  torque 0.03434 (ref 0.00003)
+A5   f2 omega_c1    2: mu_rate 3.911 (ref 0.076)  body_rate 0.1801 (ref 0.0047)  torque 0.05055 (ref 0.00003)
+A5   f3 omega_c1    1: mu_rate 1.829 (ref 0.101)  body_rate 0.0528 (ref 0.0042)  torque 0.01447 (ref 0.00002)
+A5   f3 omega_c1  1.5: mu_rate 2.939 (ref 0.101)  body_rate 0.0864 (ref 0.0042)  torque 0.02417 (ref 0.00002)
+A5   f3 omega_c1    2: mu_rate 4.263 (ref 0.101)  body_rate 0.1257 (ref 0.0042)  torque 0.03570 (ref 0.00002)
+B1T  f2 omega_c1    1: mu_rate 1.269 (ref 0.136)  body_rate 0.0260 (ref 0.0108)  torque 0.00494 (ref 0.00009)
+B1T  f2 omega_c1  1.5: mu_rate 1.470 (ref 0.136)  body_rate 0.0394 (ref 0.0108)  torque 0.00782 (ref 0.00009)
+B1T  f2 omega_c1    2: mu_rate 1.677 (ref 0.136)  body_rate 0.0535 (ref 0.0108)  torque 0.01176 (ref 0.00009)
+B1T  f3 omega_c1    1: mu_rate 1.062 (ref 0.190)  body_rate 0.0189 (ref 0.0097)  torque 0.00496 (ref 0.00015)
+B1T  f3 omega_c1  1.5: mu_rate 1.488 (ref 0.190)  body_rate 0.0270 (ref 0.0097)  torque 0.00743 (ref 0.00015)
+B1T  f3 omega_c1    2: mu_rate 1.846 (ref 0.190)  body_rate 0.0361 (ref 0.0097)  torque 0.01031 (ref 0.00015)
+B2T  f2 omega_c1    1: mu_rate 1.804 (ref 0.083)  body_rate 0.0827 (ref 0.0066)  torque 0.02292 (ref 0.00006)
+B2T  f2 omega_c1  1.5: mu_rate 2.991 (ref 0.083)  body_rate 0.1368 (ref 0.0066)  torque 0.03823 (ref 0.00006)
+B2T  f2 omega_c1    2: mu_rate 4.405 (ref 0.083)  body_rate 0.2003 (ref 0.0066)  torque 0.05661 (ref 0.00006)
+B2T  f3 omega_c1    1: mu_rate 1.948 (ref 0.121)  body_rate 0.0570 (ref 0.0062)  torque 0.01623 (ref 0.00013)
+B2T  f3 omega_c1  1.5: mu_rate 3.235 (ref 0.121)  body_rate 0.0949 (ref 0.0062)  torque 0.02731 (ref 0.00013)
+B2T  f3 omega_c1    2: mu_rate 4.767 (ref 0.121)  body_rate 0.1395 (ref 0.0062)  torque 0.04039 (ref 0.00013)
