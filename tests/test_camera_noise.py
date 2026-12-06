@@ -214,3 +214,158 @@ def test_closed_loop_gap_run_with_noisy_camera(case, fol):
     assert not np.array_equal(runs["ours"].mu, runs["exact"].mu)
     visible_steps = int(runs["kf"].visible.sum())
     assert abs(kf.frames - visible_steps / 33) <= 3                     # one update per frame, 2 starts
+
+
+# ---- maths note 8: camera velocity filter (vel_mode 'kf'), T-N8.1..T-N8.4 ----
+from scipy.linalg import solve_discrete_are, solve_discrete_lyapunov  # noqa: E402
+
+from vsfc.dynamics import E3                                      # noqa: E402
+
+MASS, G = 1.2, 9.81
+
+
+def _cam_kf(sigma_px=0.5, seed=0, q=0.013):
+    return NoisyCamera(X_STAR, S_STAR, sigma_px=sigma_px, rate_hz=30.0, tau_d=0.2, h=H, focal=3.2e-3, pitch=3.0e-6,
+                       sphere_radius=0.1, seed=seed, vel_mode="kf", q_jerk=q, mass=MASS, g=G)
+
+
+def _ss_vel_std(dt, q, sigma, noise_only=False):
+    """Steady-state velocity std of the per-axis 'ca' filter (note 8 §4): posterior (Riccati) std, or with
+    noise_only the spread of the estimate caused by the measurement noise alone."""
+    F = np.array([[1, dt, dt * dt / 2], [0, 1, dt], [0, 0, 1]])
+    Q = q * np.array([[dt ** 5 / 20, dt ** 4 / 8, dt ** 3 / 6], [dt ** 4 / 8, dt ** 3 / 3, dt ** 2 / 2],
+                      [dt ** 3 / 6, dt ** 2 / 2, dt]])
+    Hm = np.array([[1.0, 0.0, 0.0]])
+    P = solve_discrete_are(F.T, Hm.T, Q, np.array([[sigma ** 2]]))
+    K = P @ Hm.T / (Hm @ P @ Hm.T + sigma ** 2)
+    if not noise_only:
+        return float(np.sqrt(((np.eye(3) - K @ Hm) @ P)[1, 1]))
+    # static target: the estimate moves only with the measurement noise; steady-state filter
+    # x+ = (I - K H) F x+ + K y  ->  Sigma = A Sigma A^T + sigma^2 K K^T
+    A = (np.eye(3) - K @ Hm) @ F
+    return float(np.sqrt(solve_discrete_lyapunov(A, sigma ** 2 * K @ K.T)[1, 1]))
+
+
+def _thrust_for(minus_a_follower):
+    """Thrust vector (N) that gives u = -g e3 + T / m = minus_a_follower."""
+    return MASS * (np.asarray(minus_a_follower, float) + G * E3)
+
+
+def test_kf_needs_mass_and_mode_check():
+    with pytest.raises(ValueError):
+        NoisyCamera(X_STAR, S_STAR, 0.5, 30.0, 0.2, H, 3.2e-3, vel_mode="kf")
+    with pytest.raises(ValueError):
+        NoisyCamera(X_STAR, S_STAR, 0.5, 30.0, 0.2, H, 3.2e-3, vel_mode="bad")
+
+
+def test_kf_static_velocity_noise():
+    # T-N8.1: static target, R_j = I (depth along x): the velocity estimate's spread per axis matches the
+    # noise-only steady-state value (note 8 §4) within 15 %, is below the Riccati bound, and is far below the (N7.2)
+    # differentiator's depth noise
+    cam = _cam_kf(seed=5)
+    e_true, R_j = np.zeros(3), np.eye(3)
+    cam.start(e_true, R_j, np.zeros(3))
+    T0 = _thrust_for(np.zeros(3))
+    v = []
+    for k in range(1, 150_000):
+        if cam.step(e_true, R_j, T0) and k * H > 5.0:
+            v.append(X_STAR * cam.e_dot_m)
+    v = np.array(v)
+    s_x, s_lat = cam.sigmas(X_STAR * S_STAR[0])
+    expected = [_ss_vel_std(cam.dt, 0.013, s, noise_only=True) for s in (s_x, s_lat, s_lat)]
+    np.testing.assert_allclose(v.std(axis=0), expected, rtol=0.15)
+    assert np.all(v.std(axis=0) < [_ss_vel_std(cam.dt, 0.013, s) for s in (s_x, s_lat, s_lat)])
+    np.testing.assert_allclose(v.mean(axis=0), 0.0, atol=0.02)
+    assert v.std(axis=0)[0] < 0.3 * 4.45 * s_x                    # differentiator gain 4.45 /s at tau_d 0.2 (§3)
+
+
+def test_kf_constant_velocity_unbiased():
+    # T-N8.2: constant relative velocity, follower not accelerating: tracked without bias
+    cam = _cam_kf(seed=6)
+    R_j = np.eye(3)
+    r0, vel = X_STAR * S_STAR, np.array([0.3, -0.2, 0.1])
+    e_of = lambda t: (r0 + vel * t) / X_STAR - S_STAR
+    cam.start(e_of(0.0), R_j, np.zeros(3))
+    T0 = _thrust_for(np.zeros(3))
+    err = []
+    for k in range(1, 20_000):
+        cam.step(e_of(k * H), R_j, T0)
+        if k * H > 5.0:
+            err.append(X_STAR * cam.e_dot_m - vel)
+    np.testing.assert_allclose(np.mean(err, axis=0), 0.0, atol=0.02)
+
+
+def test_kf_follower_acceleration_no_lag():
+    # T-N8.3: leader at rest, follower accelerating (known through the thrust, IMU): relative velocity tracked
+    # without lag; without the thrust input the error is much larger
+    A, w = np.array([0.5, 0.3, 0.2]), np.array([1.0, 2.0, 0.5])
+    a_f = lambda t: A * np.sin(w * t)
+    v_f = lambda t: -A / w * np.cos(w * t)                         # zero-mean: the follower does not drift
+    p_f = lambda t: -A / w ** 2 * np.sin(w * t)
+    r0, R_j = X_STAR * S_STAR, np.eye(3)
+    e_of = lambda t: (r0 - p_f(t)) / X_STAR - S_STAR
+    out = {}
+    for use_u in (True, False):
+        cam = _cam_kf(seed=7)
+        cam.start(e_of(0.0), R_j, -v_f(0.0) / X_STAR)
+        err = []
+        for k in range(1, 20_000):
+            thrust = _thrust_for(-a_f((k - 1) * H)) if use_u else None   # u = -a_follower, held over the step
+            cam.step(e_of(k * H), R_j, thrust)
+            if k * H > 3.0:
+                err.append(X_STAR * cam.e_dot_m - (-v_f(k * H)))
+        out[use_u] = np.sqrt(np.mean(np.square(err)))
+    assert out[True] < 0.06
+    assert out[False] > 2.0 * out[True]
+
+
+def test_diff_mode_ignores_thrust():
+    # T-N8.4: 'diff' mode is unchanged by the new thrust argument (run 3 reproducible)
+    a, b = _cam(seed=9), _cam(seed=9)
+    R_j = np.eye(3)
+    e_of = lambda t: np.array([0.01 * t, 0.0, -0.005 * t])
+    a.start(e_of(0.0), R_j, np.zeros(3))
+    b.start(e_of(0.0), R_j, np.zeros(3))
+    for k in range(1, 3000):
+        a.step(e_of(k * H), R_j)
+        b.step(e_of(k * H), R_j, np.array([1.0, 2.0, 3.0]))
+        assert np.array_equal(a.e_m, b.e_m) and np.array_equal(a.e_dot_m, b.e_dot_m)
+
+
+def test_switch_time_start_error_rule():
+    # (N8.4): zero start errors give the jerk rule; larger start errors give an earlier switch; the drift at the
+    # switch equals the noise floor N_3
+    from vsfc.hidden_estimator import switch_time_jerk, switch_time_start_error, third_order_noise_rms
+    args = (1.5, 1.0, 0.2, 0.1, 0.02)
+    assert switch_time_start_error(*args, 0.0, 0.0) == pytest.approx(switch_time_jerk(*args), rel=1e-6)
+    t1 = switch_time_start_error(*args, 0.05, 0.1)
+    t2 = switch_time_start_error(*args, 0.1, 0.2)
+    assert t2 < t1 < switch_time_jerk(*args)
+    N3 = third_order_noise_rms(*args[:2], *args[3:])[0]
+    assert 0.05 * t1 + 0.1 * t1 ** 2 / 2 + 0.2 * t1 ** 3 / 6 == pytest.approx(N3, rel=1e-6)
+
+
+def test_steady_state_std_matches_riccati():
+    # note 8 §4/§7: the camera's steady-state depth-axis stds equal the per-axis Riccati value
+    cam = _cam_kf()
+    s_v, _ = cam.steady_state_std(4.24)
+    assert s_v == pytest.approx(_ss_vel_std(cam.dt, 0.013, cam.sigmas(4.24)[0]), rel=1e-9)
+    assert s_v == pytest.approx(0.071, abs=0.002)
+
+
+def test_camera_handover_slots():
+    # note 8 §7: camera_handover writes v_hat (and a_hat with C1), nothing else
+    from vsfc.acceleration_filter import AccelerationFilter
+    from vsfc.hidden_estimator import AccelHiddenEstimator
+    obs = AdaptiveVelocityObserver.from_config(load_case_study().followers[0], 9.81) \
+        if hasattr(load_case_study(), "followers") else None
+    if obs is None:
+        pytest.skip("observer config layout")
+    hid = AccelHiddenEstimator(X_STAR, S_STAR, MASS, G, omega=1.5, omega_a=1.0, lam=0.2, tau_c=1.0)
+    est = SwitchedEstimator(obs, hid, S_STAR, accel_filter=AccelerationFilter(X_STAR, MASS, G, omega_v=2.0))
+    z = np.arange(13, dtype=float)
+    out = est.camera_handover(z, np.array([0.1, 0.2, 0.3]), np.array([-1.0, -2.0, -3.0]))
+    np.testing.assert_array_equal(out[3:6], [0.1, 0.2, 0.3])
+    np.testing.assert_array_equal(out[7:10], [-1.0, -2.0, -3.0])
+    keep = np.r_[0:3, 6, 10:13]
+    np.testing.assert_array_equal(out[keep], z[keep])

@@ -69,9 +69,13 @@ def weights_path(controller: str, follower: int) -> Path:
     return ROOT / "results" / "phase3" / "q_trial" / f"weights_f{follower}_q{STIFF_Q}.npz"
 
 
-def out_root(cam_px: float) -> Path:
-    """Results folder: final/ for the exact camera, camnoise/px<cam_px>/ for a noisy camera (note 7)."""
-    return OUT if cam_px <= 0.0 else CAM_OUT / f"px{cam_px:g}"
+def out_root(cam_px: float, cam_vel: str = "diff", tag: str = "") -> Path:
+    """Results folder: final/ for the exact camera, camnoise/px<cam_px>[_kf][_<tag>]/ for a noisy camera (note 7;
+    '_kf' = note 8 camera velocity filter, D86)."""
+    if cam_px <= 0.0:
+        return OUT
+    name = f"px{cam_px:g}" + ("_kf" if cam_vel == "kf" else "") + (f"_{tag}" if tag else "")
+    return CAM_OUT / name
 
 
 def job_path(out, set_name, scenario, follower, controller, seed, method) -> Path:
@@ -84,7 +88,7 @@ def run_job(job):
     from vsfc.sim.phase2 import simulate_phase2
 
     set_name, scenario, follower, controller, seed, method, T, cam = job
-    out = out_root(cam["px"])
+    out = out_root(cam["px"], cam.get("vel", "diff"), cam.get("tag", ""))
     path = job_path(out, *job[:6])
     if path.exists():
         return path
@@ -92,7 +96,8 @@ def run_job(job):
     argv = SCENARIO_ARGS[scenario] + ["--follower", str(follower), "--seed", str(seed), "--world-seed", str(seed),
                                       "--zeta", str(SETS[set_name]["zeta"]), "--T", str(T),
                                       "--outer-weights", str(weights_path(controller, follower)),
-                                      "--cam-px", str(cam["px"]), "--cam-tau", str(cam["tau"])]
+                                      "--cam-px", str(cam["px"]), "--cam-tau", str(cam["tau"]),
+                                      "--cam-vel", cam.get("vel", "diff")]
     for opt, key in (("--kf-q", "kf_q"), ("--kf-q-cv", "kf_q_cv")):  # KF q override (camera-noise check, D83)
         if cam.get(key) is not None:
             argv += [opt, str(cam[key])]
@@ -110,6 +115,8 @@ def run_job(job):
         row.update(kf_q=args.kf_q if method == "kf" else args.kf_q_cv)
     if cam["px"] > 0.0:
         row.update(cam_px=cam["px"], cam_hz=args.cam_hz, cam_tau=args.cam_tau)
+        if args.cam_vel == "kf":
+            row.update(cam_vel="kf", cam_q=args.cam_q)
     try:
         tr = simulate_phase2(system, ctrl, est, vis, uwb, x0, T, args.h, camera=rp.make_camera(args, case, fol))
     except ValueError as exc:                                     # formation lost (E28)
@@ -189,11 +196,15 @@ def main(argv=None):
     ap.add_argument("--kf-q", type=float, default=None,
                     help="kf process noise override (default: run_phase2's, D73); camera-noise check: D83 rule")
     ap.add_argument("--kf-q-cv", type=float, default=None, help="kf_cv process noise override, as --kf-q")
+    ap.add_argument("--cam-vel", choices=("diff", "kf"), default="diff",
+                    help="noisy camera e_dot: 'diff' (N7.2, run 3) or 'kf' (maths note 8, D86) -> camnoise/px<..>_kf")
+    ap.add_argument("--tag", default="", help="suffix of the camnoise folder (e.g. 'dev' for a 5-seed check)")
     ap.add_argument("--aggregate", action="store_true")
     a = ap.parse_args(argv)
-    cam = {"px": a.cam_px, "tau": a.cam_tau, "kf_q": a.kf_q, "kf_q_cv": a.kf_q_cv}   # per-run settings for the workers
+    cam = {"px": a.cam_px, "tau": a.cam_tau, "kf_q": a.kf_q, "kf_q_cv": a.kf_q_cv,     # per-run settings (workers)
+           "vel": a.cam_vel, "tag": a.tag}
     if a.aggregate:
-        aggregate(out_root(a.cam_px))
+        aggregate(out_root(a.cam_px, a.cam_vel, a.tag))
         return 0
     seeds = SEEDS if a.seeds is None else tuple(int(s) for s in a.seeds.split(","))
     jobs = []
@@ -205,8 +216,8 @@ def main(argv=None):
                     raise SystemExit(f"missing {weights_path(controller, f)}")
         jobs += [(set_name, sc, f, c, s, m, a.T, cam) for sc in cfg["scenarios"] for f in FOLLOWERS
                  for c in cfg["controllers"] for s in seeds for m in a.methods.split(",")]
-    out = out_root(a.cam_px)
-    todo = [j for j in jobs if not job_path(out, *j[:6]).exists()]
+    out = out_root(a.cam_px, a.cam_vel, a.tag)
+    todo =[j for j in jobs if not job_path(out, *j[:6]).exists()]
     print(f"{len(jobs)} runs ({len(todo)} to do), {a.workers} workers -> {out.relative_to(ROOT)}", flush=True)
     with Pool(a.workers) as pool:
         for _ in pool.imap_unordered(run_job, todo, chunksize=1):

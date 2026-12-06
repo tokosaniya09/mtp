@@ -13,7 +13,10 @@ observer it reproduces Phase 1 exactly (tested). What changes:
   maths note 7), a `NoisyCamera` (frames at its rate, held between frames, (N7.1)-(N7.2)); its frames then replace
   e and e_dot for the estimator and the controller (the metrics keep the true e). An estimator with `camera_frame`
   (Kalman baseline, position-only camera, note 7 §4) gets each new frame's position and the camera's covariance
-  function, which it evaluates at its own predicted position (E39);
+  function, which it evaluates at its own predicted position (E39). The camera also gets the follower's thrust
+  vector of the step just ended (IMU), which its note 8 velocity filter (vel_mode 'kf') uses; 'diff' ignores it.
+  With that filter, an estimator with `camera_handover` (ours) starts each gap from the filter's velocity and
+  acceleration (note 8 §7);
 - [Eng] D72: an estimator with `after_uwb` (Kalman baseline) applies each UWB sample to its state right away.
 
 Plant-agnostic pieces (controller, estimator, sensor models) are passed in; this module only wires them.
@@ -93,6 +96,9 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
     obstructed = getattr(visibility, "obstructed", None)            # scenario B only (D52 (4)): UWB direct path
     camera_frame = getattr(estimator, "camera_frame", None)         # Kalman baseline, position-only camera (K-c)
     cam_on, new_frame, e_c, ed_c = False, False, None, None
+    thrust_prev = None                                              # follower thrust vector over the last step (IMU)
+    handover = getattr(estimator, "camera_handover", None)          # ours (note 8 §7); not the Kalman baseline
+    losing = False
     for i in range(K + 1):
         e, v_ij = system.relative(t[i], x)
         p_i = system.leader.state(t[i])[0]
@@ -101,14 +107,20 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
         if camera is None:                                          # exact camera (D15)
             e_c, ed_c = e, v_ij / x_star
         else:                                                       # noisy camera (K-c): frames only while visible
+            losing = cam_on and not vis
             if vis:
-                new_frame = camera.step(e, R_j) if cam_on else camera.start(e, R_j, x[sl][3:6] / x_star)
+                new_frame = (camera.step(e, R_j, thrust_prev) if cam_on
+                             else camera.start(e, R_j, x[sl][3:6] / x_star))
                 e_c, ed_c = camera.e_m, camera.e_dot_m
             cam_on = vis
         if n_z == 7:
             x[sl] = estimator.begin_step(t[i], vis, x[sl], e_c if vis else None)
         else:
             x[sl] = estimator.begin_step(t[i], vis, x[sl], e_c if vis else None, ed_c if vis else None)
+        if camera is not None and losing and handover is not None:   # note 8 §7: start from the camera filter
+            fs = getattr(camera, "filter_state", None)
+            if fs is not None:
+                x[sl] = handover(x[sl], *fs)
         if camera is not None and vis and new_frame and camera_frame is not None:
             x[sl] = camera_frame(x[sl], camera.r_m, lambda r, R_j=R_j: camera.covariance(r, R_j))
         E[i], V[i], Z[i], VIS[i], W[i] = e, v_ij, x[sl], vis, x[15:18]
@@ -124,6 +136,7 @@ def simulate_phase2(system: CascadeSystem, controller: CascadeController, estima
         theta, omega = system.attitude(x)
         c = controller.step(estimator.delta(x[sl], e_c if vis else None), theta, omega)
         MU[i], FT[i], U[i] = c.mu, c.f_T, c.u
+        thrust_prev = c.f_T * (R_j @ E3)                            # held over this step (ZOH); note 8 (N8.2)
 
         def f(tt, xx, c=c, vis=vis, e_c=e_c, ed_c=ed_c):
             plant = quadrotor_derivatives(xx[:18], c.f_T, c.u, system.params)

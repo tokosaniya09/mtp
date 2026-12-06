@@ -50,7 +50,7 @@ from vsfc.controllers.thrust_mapping import ReferenceGenerator  # noqa: E402
 from vsfc.acceleration_filter import AccelerationFilter       # noqa: E402
 from vsfc.camera_noise import NoisyCamera                     # noqa: E402
 from vsfc.hidden_estimator import (AccelHiddenEstimator, TwoStageHiddenEstimator, switch_time,  # noqa: E402
-                                   switch_time_jerk, switch_time_typical)
+                                   switch_time_jerk, switch_time_start_error, switch_time_typical)
 from vsfc.kalman_baseline import KalmanBaselineEstimator      # noqa: E402
 from vsfc.observer import AdaptiveVelocityObserver            # noqa: E402
 from vsfc.rl.offpolicy_irl import policy                      # noqa: E402
@@ -118,7 +118,13 @@ def _build_c1(args, method, case, fol, scen, tau_c):
     K-f) with design jerk J = --jerk, default zeta x 1 rad/s [Eng], unless --tau-c is given."""
     if tau_c is None:
         J = args.jerk if getattr(args, "jerk", None) is not None else args.zeta * 1.0
-        tau_c = switch_time_jerk(args.omega, args.omega_a, J, _uwb_sigma_w(args, fol), 1.0 / args.uwb_hz)
+        cam = make_camera(args, case, fol)
+        if cam is not None and cam.vel_mode == "kf":              # note 8 §7, (N8.4): start errors of the filter
+            s_v, s_a = cam.steady_state_std(float(np.linalg.norm(fol.delta)))
+            tau_c = switch_time_start_error(args.omega, args.omega_a, J, _uwb_sigma_w(args, fol), 1.0 / args.uwb_hz,
+                                            s_v, s_a)
+        else:
+            tau_c = switch_time_jerk(args.omega, args.omega_a, J, _uwb_sigma_w(args, fol), 1.0 / args.uwb_hz)
     hid = AccelHiddenEstimator(fol.x_star, fol.s_star, fol.mass, case.g, omega=args.omega, omega_a=args.omega_a,
                                lam=args.fade, tau_c=tau_c)
     filt = AccelerationFilter(fol.x_star, fol.mass, case.g, omega_v=args.omega_v)
@@ -147,7 +153,8 @@ def make_camera(args, case, fol):
         return None
     return NoisyCamera(fol.x_star, fol.s_star, sigma_px=args.cam_px, rate_hz=args.cam_hz, tau_d=args.cam_tau,
                        h=args.h, focal=fol.focal_length, pitch=args.cam_pitch, sphere_radius=case.sphere_radius,
-                       seed=args.seed + 2000)
+                       seed=args.seed + 2000, vel_mode=getattr(args, "cam_vel", "diff"),
+                       q_jerk=getattr(args, "cam_q", 0.013), mass=fol.mass, g=case.g)
 
 
 def _sensors(args, method, scen):
@@ -328,6 +335,11 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--cam-tau", type=float, default=0.2,
                     help="noisy camera: e_dot differentiator time constant, s (note 7 K7-b)")
     ap.add_argument("--cam-pitch", type=float, default=3.0e-6, help="noisy camera pixel pitch, m (note 7 K7-a)")
+    ap.add_argument("--cam-vel", choices=("diff", "kf"), default="diff",
+                    help="noisy camera e_dot source: 'diff' differenced frames (N7.2, run 3) or 'kf' the camera "
+                         "velocity filter of maths note 8 (D86)")
+    ap.add_argument("--cam-q", type=float, default=0.013,
+                    help="note 8 filter jerk PSD, m^2/s^5 (= kf's q, D73/D83; not tuned for ours)")
     ap.add_argument("--outer-weights", default=None,
                     help="outer-loop weights .npz (default: the paper controller, results/phase1_5; D60 stiff: q_trial)")
     ap.add_argument("--seed", type=int, default=0)

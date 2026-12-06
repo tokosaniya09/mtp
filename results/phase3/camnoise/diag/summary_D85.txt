@@ -1,0 +1,17 @@
+ours_c1t, mean over seeds: extra formation max (m) | est. max hidden (m) | vel. error at loss, mean / max (m/s) | vel. error RMS visible (m/s)
+
+B1  f3 exact     extra  0.064 [ 0.122]  est 0.237  vel@loss 0.004 / 0.016  vel_vis 0.009
+B1  f3 noisy     extra  0.400 [ 0.762]  est 0.713  vel@loss 0.181 / 0.456  vel_vis 0.166
+B1  f3 cleanvel  extra  0.061 [ 0.104]  est 0.241  vel@loss 0.022 / 0.078  vel_vis 0.027
+B1  f3 cleanpos  extra  0.273 [ 0.498]  est 0.406  vel@loss 0.141 / 0.359  vel_vis 0.161
+B1  f3 obsvel    extra  0.112 [ 0.228]  est 0.281  vel@loss 0.025 / 0.094  vel_vis 0.031
+B1  f3 c1vel     extra  0.291 [ 0.433]  est 0.450  vel@loss 0.162 / 0.372  vel_vis 0.160
+B1  f3 nodepth   extra  0.069 [ 0.110]  est 0.236  vel@loss 0.022 / 0.075  vel_vis 0.027
+
+A2  f3 exact     extra  0.046 [ 0.109]  est 0.263  vel@loss 0.007 / 0.010  vel_vis 0.014
+A2  f3 noisy     extra  0.165 [ 0.180]  est 0.520  vel@loss 0.124 / 0.222  vel_vis 0.151
+A2  f3 cleanvel  extra  0.046 [ 0.113]  est 0.282  vel@loss 0.024 / 0.033  vel_vis 0.039
+A2  f3 cleanpos  extra  0.172 [ 0.181]  est 0.426  vel@loss 0.124 / 0.223  vel_vis 0.148
+A2  f3 obsvel    extra  0.054 [ 0.109]  est 0.280  vel@loss 0.024 / 0.033  vel_vis 0.039
+A2  f3 c1vel     extra  0.121 [ 0.145]  est 0.456  vel@loss 0.126 / 0.224  vel_vis 0.151
+A2  f3 nodepth   extra  0.052 [ 0.117]  est 0.273  vel@loss 0.023 / 0.034  vel_vis 0.037

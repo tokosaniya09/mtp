@@ -28,6 +28,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from scipy.linalg import solve_continuous_lyapunov
+from scipy.optimize import brentq
 
 from vsfc.dynamics import E3
 from vsfc.observer import unpack_observer_state
@@ -131,6 +132,22 @@ def switch_time_jerk(omega: float, omega_a: float, J: float, sigma_w: float, T_s
     if J <= 0.0:
         return float("inf")
     return float((6.0 * third_order_noise_rms(omega, omega_a, sigma_w, T_s)[0] / J) ** (1.0 / 3.0))
+
+
+def switch_time_start_error(omega: float, omega_a: float, J: float, sigma_w: float, T_s: float,
+                            sigma_v0: float, sigma_a0: float) -> float:
+    """Note 8 §7, (N8.4) [Ours]: the jerk rule with an inexact start. Stage 1 from a start with velocity error
+    sigma_v0 (m/s) and acceleration error sigma_a0 (m/s^2) drifts by sigma_v0 tau + sigma_a0 tau^2 / 2 + J tau^3 / 6;
+    switch where that equals the (N4.3) noise floor N_3. sigma_v0 = sigma_a0 = 0 gives `switch_time_jerk`.
+    Returns 0 if the start errors alone exceed N_3 at once (never, for positive N_3); inf if all terms are zero."""
+    N3 = third_order_noise_rms(omega, omega_a, sigma_w, T_s)[0]
+    if J <= 0.0 and sigma_v0 <= 0.0 and sigma_a0 <= 0.0:
+        return float("inf")
+    drift = lambda tau: sigma_v0 * tau + sigma_a0 * tau ** 2 / 2.0 + J * tau ** 3 / 6.0 - N3
+    hi = 1.0
+    while drift(hi) < 0.0:
+        hi *= 2.0
+    return float(brentq(drift, 0.0, hi, xtol=1e-9))
 
 
 @dataclass(frozen=True)

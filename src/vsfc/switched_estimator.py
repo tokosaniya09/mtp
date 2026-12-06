@@ -19,6 +19,9 @@ Option C1 (D63, maths note 4), selected by passing `accel_filter` with an `Accel
     hidden -> visible  (N4.1) restarts: v_bar <- x* e_dot, a_hat kept
 Without `accel_filter` every path is the note 2 estimator, unchanged.
 
+Noisy camera with the note 8 camera velocity filter (D86): at a loss of sight the simulator calls `camera_handover`,
+so the hidden estimator starts from the filter's velocity (and, with C1, acceleration); exact camera: never called.
+
 Plant-agnostic (working rule 10): the caller decides visibility, passes measurements, integrates `derivatives`
 inside its RK4 step, and calls `begin_step` / `uwb_sample` between steps (discrete events). State layout as the
 base observer: z = [e_hat (3), v_hat (3), zeta_hat (1)]; with C1, z (13) = [.., a_hat (3), v_bar (3)]
@@ -75,6 +78,16 @@ class SwitchedEstimator:
                 z[0:3] = self.e_last               # e_hat <- last camera value
             self.z_meas = None                     # use only samples taken during this gap
         self.visible = bool(visible)
+        return z
+
+    def camera_handover(self, z: np.ndarray, v_cam: np.ndarray, a_cam: np.ndarray) -> np.ndarray:
+        """Note 8 §7 [Ours], at a loss of sight with the note 8 camera velocity filter: the hidden estimator starts
+        from the filter's relative velocity (m/s) instead of the observer's v_hat, and, with C1, from its leader
+        acceleration (m/s^2) instead of the (N4.1) a_hat. Called by the simulator right after `begin_step`."""
+        z = np.asarray(z, float).copy()
+        z[3:6] = v_cam
+        if self.accel_filter is not None:
+            z[7:10] = a_cam
         return z
 
     def uwb_sample(self, d: float, b: np.ndarray, R_j: np.ndarray) -> None:
