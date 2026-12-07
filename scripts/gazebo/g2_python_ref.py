@@ -7,7 +7,7 @@ Same setup as `run_phase2.py --scenario A --methods always --seed <seed>` (built
 formation, level, zero relative velocity; T = 50 s, h = 1 ms. --outer-hz N: the outer policy (25) is evaluated only
 every 1/N s and held in between (ZOH), as in the ROS node, which gets positions at 50 Hz; the observer and our
 attitude loop still run every step. This isolates the effect of the outer-loop rate (plan §5 "Rates").
-Writes results/gazebo/g2/python_ref/f<j>_<rate>.npz with t, e, v_ij, v_hat, mu, leader and follower positions.
+Writes results/gazebo/g2/python_ref/f<j>_s<seed>_<rate>.npz with t, e, v_ij, v_hat, mu, leader and follower positions.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def main(argv=None):
     p_i = np.array([leader.state(t)[0] for t in tr.t])
     out = ROOT / "results" / "gazebo" / "g2" / "python_ref"
     out.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out / f"f{a.follower}_{tag}.npz", t=tr.t, e=tr.e, v_ij=tr.v_ij, v_hat=tr.v_hat, mu=tr.mu,
+    np.savez_compressed(out / f"f{a.follower}_s{a.seed}_{tag}.npz", t=tr.t, e=tr.e, v_ij=tr.v_ij, v_hat=tr.v_hat, mu=tr.mu,
                         x_star=tr.x_star, p_leader=p_i, p_follower=p_j, h_i=system.h_i, delta=np.asarray(fol.delta),
                         mass=fol.mass)
     fe = tr.formation_error

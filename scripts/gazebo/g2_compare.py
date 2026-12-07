@@ -2,7 +2,7 @@
 
     .\\.venv\\Scripts\\python.exe scripts\\gazebo\\g2_compare.py [--seed 100]
 
-Inputs: results/gazebo/g2/g2_seed<seed>.npz (ROS node g2_formation) and results/gazebo/g2/python_ref/f<j>_1000hz.npz
+Inputs: results/gazebo/g2/g2_seed<seed>.npz (ROS node g2_formation) and results/gazebo/g2/python_ref/f<j>_s<seed>_1000hz.npz
 (scripts/gazebo/g2_python_ref.py). Both start in formation at t = 0 with the same leader (scenario A, seed).
 Per follower: formation error ||x* e|| (true, m), velocity estimate error ||v_ij - v_hat|| (m/s), |mu| (N, paper units)
 and its mean rate |d mu / dt| (N/s, smoothness, cf. D57), all over t >= 5 s; leader tracking error in Gazebo
@@ -53,7 +53,7 @@ def main(argv=None):
     import matplotlib.pyplot as plt
     fig, axs = plt.subplots(3, 2, figsize=(11, 8), sharex=True)
     for col, j in enumerate((2, 3)):
-        py = np.load(d / "python_ref" / f"f{j}_1000hz.npz")
+        py = np.load(d / "python_ref" / f"f{j}_s{a.seed}_1000hz.npz")
         x_star = float(py["x_star"])
         tp = py["t"]
         kp = tp >= a.t0
