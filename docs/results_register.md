@@ -169,6 +169,19 @@ Same set-up as §6d (1200 runs: kf and kf_cv, main + robust). Median [worst seed
 | F27 | **5-seed check of the full fix (seeds 0-4, main set, σ_px 0.5, `--cam-vel kf`; ours_c1t vs kf; 180 runs, none diverged)**: level with kf on A2, A5, B2 (both followers); still behind in the pillar scenarios and B2T by ~0.05-0.15 m (median); kf's estimate better by 0.06-0.15 m; ours 3-4.5x smoother. For orientation, run 3 without the fix (30 seeds 100-129, not the same seeds): ours 0.07-0.32 m in these cases | median extra formation f2 / f3, ours vs kf: A2 0.00 / 0.01 vs 0.00 / 0.01; A5 0.00 / 0.04 vs 0.00 / 0.03; B1 0.10 / 0.11 vs 0.00 / 0.02; B1T 0.07 / 0.18 vs -0.07 / 0.05; B2 0.02 / 0.01 vs 0.01 / 0.01; B2T -0.07 / 0.08 vs -0.20 / -0.03; worst seed ours 0.28 m (B1T f3); command rate median 2.4-3.2 vs kf 7.2-14.6 N/s | `results/phase3/camnoise/px0.5_kf_dev/summary.txt`, `main/all.csv` | `scripts\final_stats.py --sets main --methods always,ours_c1t,kf --seeds 0,1,2,3,4 --cam-px 0.5 --cam-vel kf --tag dev` (log `results/phase3/camnoise/dev_run.log`) | D86 |
 | F24 | Calibration still worth having: no_calib_c1t significantly worse on formation in 16/20 (all but B1, B1T) and estimation in 16/20, rougher in 20/20 | extra formation main A5 0.41 / 0.46 vs 0.07 / 0.14 m | same | same | D84 |
 
+## 6d6. Camera-noise comparison with the fix, 30 seeds (final method, note 8; σ_px 0.5, `--cam-vel kf`, τ_c (N8.4) 0.74 s; KF q 0.013 / 0.13; D87, D89; finished 2026-12-07 12:34)
+
+3000 runs (always, ours_c1t, no_calib_c1t, kf, kf_cv; main + robust; seeds 100-129). Table
+`results/phase3/camnoise/px0.5_kf/final_table_ours_c1t.md`; tests `.../{main,robust}/tests_ours_c1t.{csv,txt}`. These
+are the paper's noisy-camera numbers; §6d5 (run 3) is the before-fix record.
+
+| # | Finding | Numbers | File | Command | Log |
+|---|---|---|---|---|---|
+| F28 | No method lost formation (0/3000) | diverged 0 | `results/phase3/camnoise/px0.5_kf/summary.txt` | `scripts\final_stats.py --methods always,ours_c1t,no_calib_c1t,kf,kf_cv --cam-px 0.5 --cam-vel kf --kf-q 0.013 --kf-q-cv 0.13 --workers 6` (log `results/phase3/camnoise/run_kf.log`) | D87 |
+| F29 | **The fix removes most of the noise penalty.** kf significantly better on extra formation in 10/20 cells (run 3: 18/20; exact camera: 14/20), by 0.02-0.11 m median; level in A2, B2 (slow leader) and every f2 timed-gap cell. kf_cv better in 3/20 (B1T f2, B2T f2 / f3), ours better in 3/20 (fast A2 f2 / f3, stiff A2 f3). Ours' errors fell in every case except B2 (already ~0) | median extra formation f2 / f3, with fix vs run 3: A2 0.00 / 0.02 vs 0.07 / 0.10; A5 0.01 / 0.07 vs 0.07 / 0.14; B1 0.08 / 0.06 vs 0.20 / 0.32; B1T 0.08 / 0.15 vs 0.15 / 0.27; B2T -0.04 / 0.12 vs 0.11 / 0.16; stiff A5 0.11 / 0.31 vs 0.14 / 0.35 m; kf B1T -0.03 / 0.05, stiff A5 0.00 / 0.21 | `final_table_ours_c1t.md` (px0.5_kf and px0.5) | `scripts\stat_tests.py --root results/phase3/camnoise/px0.5_kf --reference ours_c1t --others kf,kf_cv,no_calib_c1t`; `scripts\final_table.py --root results/phase3/camnoise/px0.5_kf --reference ours_c1t --methods kf,kf_cv,no_calib_c1t` | D89 |
+| F30 | Estimation while hidden: kf better in 20/20 (by 0.04-0.15 m); ours level with kf_cv (better 0, worse 1/20: B1T f3) | max est. error f2 / f3: ours 0.27-0.36 m, kf 0.13-0.31, kf_cv 0.25-0.35; ours B1 0.27 / 0.28 (run 3 0.34 / 0.52) | same | same | D89 |
+| F31 | Smoothness holds: ours significantly smoother than kf (3-4.5x), kf_cv (~9-10x) and no_calib in 20/20; calibration ablation significantly worse on formation and estimation in 20/20 | mu rate main 2.3-3.4 vs kf 6.7-15.4, kf_cv 24.3-32.3 N/s; stiff 10.0-11.0 vs 31.9-44.3 / 91.3-100.1; no_calib extra formation 0.12-0.61 m | same | same | D89 |
+
 ## 6e. Kalman filter baseline tuning (D72, maths note 6; seeds 0-4; scenarios A2, A5, B1T, B2T; zeta 0.2; paper controller)
 
 Process noise q on the grid {0.004, 0.013, 0.04, 0.13, 0.4} (kf: jerk PSD m^2/s^5; kf_cv: acceleration PSD m^2/s^3);

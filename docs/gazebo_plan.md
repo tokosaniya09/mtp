@@ -1,7 +1,15 @@
 # Gazebo + PX4 SITL plan (Phase 3, step 4; D51, D87)
 
 Status: 2026-12-06, decisions G-1..G-4 answered by the user (D88): PX4's attitude loop, synthetic camera, scenarios
-A2 + A5 + B1T, 10 seeds; G-5 as recommended. Nothing installed yet. Labels: [Paper], [Eng], [Ours] as elsewhere.
+A2 + A5 + B1T, 10 seeds; G-5 as recommended. Labels: [Paper], [Eng], [Ours] as elsewhere.
+G0 progress (2026-12-07): WSL distribution Ubuntu-22.04 installed (`wsl --install -d Ubuntu-22.04`, 22.04.5,
+systemd on, default user set up with sudo). Versions checked against the docs 2026-12-07: PX4 stable v1.18, its
+`ubuntu.sh` installs Gazebo Harmonic on 22.04 (and only installs, does not build); Micro XRCE-DDS Agent v2.4.2 for
+Humble; ROS 2 apt source via the `ros2-apt-source` package (1.3.0, jammy). [Eng] Harmonic is not ROS Humble's
+default Gazebo (Fortress), so the `ros-humble-ros-gz*` packages are NOT installed (they would pull Fortress); our
+nodes talk to PX4 through uXRCE-DDS only, ground truth from PX4 topics or gz-transport, decided at G2.
+ROS 2, PX4, Gazebo not installed yet; .wslconfig not changed yet. Gazebo work goes on in
+its own chat session; the 30-seed run (D87) is watched separately. PX4 build waits until that run has finished.
 Versions below are the intended ones and are checked against the PX4 / ROS 2 documentation at install time (G0);
 if a version pairing has changed, the change is logged as a decision before going on.
 
