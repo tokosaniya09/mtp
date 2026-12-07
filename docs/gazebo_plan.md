@@ -16,6 +16,12 @@ and back, `scripts/gazebo/g0_takeoff_test.sh`; `NAV_DLL_ACT = 0`, E45). GUI: `sc
 offboard hover + steps with PX4's position loop and with attitude + thrust from our side (D30 + x500 rotor thrust
 model, confirmed: hover u 0.728 vs 0.729 predicted, offsets <= 1 cm without integral). Stack: `scripts/gazebo/sitl_stack.sh`.
 Open: periodic ~0.9 s simulation freeze every ~33 s (G-OQ1; dt rule for G2). Next: G2 (three vehicles).
+WSL memory raised for G2 (user's yes, 2026-12-07): `%UserProfile%\.wslconfig` memory=6GB, swap=4GB, processors=8
+(was 3.8 GB, no file); applied with `wsl --shutdown`, SITL stack checked after the restart.
+**G2 started 2026-12-07 (D92):** first three-vehicle flight (seed 100) complete; observer reproduces the Python run,
+formation error larger by a drag-induced lag (0.3-0.5 m) that eq. (1) does not model. User (D93): keep drag; a
+drag-off flight confirmed it (lag 0.31/0.47 -> 0.07/0.08 m, `results/gazebo/g2/drag_off/`).
+Run: `bash scripts/gazebo/fly_g2.sh <seed> [--gui]`, compare: `scripts/gazebo/g2_compare.py --seed <seed>`.
 Gazebo work goes on in its own chat session.
 Versions below are the intended ones and are checked against the PX4 / ROS 2 documentation at install time (G0);
 if a version pairing has changed, the change is logged as a decision before going on.

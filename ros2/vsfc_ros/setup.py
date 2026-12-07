@@ -17,6 +17,7 @@ setup(
     entry_points={
         "console_scripts": [
             "g1_offboard = vsfc_ros.g1_offboard:main",
+            "g2_formation = vsfc_ros.g2_formation:main",
         ],
     },
 )
