@@ -21,7 +21,10 @@ WSL memory raised for G2 (user's yes, 2026-12-07): `%UserProfile%\.wslconfig` me
 **G2 started 2026-12-07 (D92):** first three-vehicle flight (seed 100) complete; observer reproduces the Python run,
 formation error larger by a drag-induced lag (0.3-0.5 m) that eq. (1) does not model. User (D93): keep drag; a
 drag-off flight confirmed it (lag 0.31/0.47 -> 0.07/0.08 m, `results/gazebo/g2/drag_off/`). Seeds 101, 102 repeat
-the picture (D94): observer = Python within 0.003 m/s, drag lag 0.31-0.53 m. **G2 done.** Next: G3 (timed gaps).
+the picture (D94): observer = Python within 0.003 m/s, drag lag 0.31-0.53 m. **G2 done.**
+**G3 done for seed 100 (D95):** noisy camera, UWB, A2/A5 gaps, ours_c1t and kf in the ROS node (one process per
+follower, Gazebo + PX4 at half speed): extra formation error over 'always' within 0.05 m of Python, estimates as in
+Python. Run: `bash scripts/gazebo/fly_g3.sh <seed> <A2|A5> <methods>`, compare `scripts/gazebo/g3_compare.py`. Next: G4.
 Run: `bash scripts/gazebo/fly_g2.sh <seed> [--gui]`, compare: `scripts/gazebo/g2_compare.py --seed <seed>`.
 Gazebo work goes on in its own chat session.
 Versions below are the intended ones and are checked against the PX4 / ROS 2 documentation at install time (G0);

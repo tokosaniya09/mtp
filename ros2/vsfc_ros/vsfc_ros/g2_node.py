@@ -8,6 +8,9 @@ State machine (one 50 Hz timer, mission clock = Gazebo simulation time):
   main      t in [0, T): leader on the scenario-A route; followers on the paper controller (attitude + thrust)
   hold      3 s position hold where each vehicle is, then auto-land; the log is written when all are disarmed
   abort     if a follower's formation error exceeds `abort_m` or its tilt `abort_tilt_deg`: hold, then land
+G3 (parameter method != 'exact'): the followers run g3_follower.G3FollowerController (noisy camera, UWB, gaps by the
+scenario's timetable, our estimator or the Kalman baseline); everything else is the same. Output
+g3_<scenario>_<method>_seed<seed>.npz.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ class Vehicle:
         node.create_subscription(VehicleStatus, ns + io.TOPIC_STATUS, self._status, q)
         node.create_subscription(VehicleAttitude, ns + io.TOPIC_ATTITUDE, self._att, q)
         self.lpos, self.nav_state, self.armed, self.euler = None, -1, False, np.zeros(3)
+        self.q = np.array([1.0, 0.0, 0.0, 0.0])
         self.offset = None              # world NED - PX4 local NED (m), set in 'settle'
         self.gz_name = f"x500_{instance}"
 
@@ -52,6 +56,7 @@ class Vehicle:
 
     def _att(self, m):
         self.euler = io.quaternion_to_euler_zyx(m.q)
+        self.q = np.array(m.q, float)
 
     @property
     def p_local(self):
@@ -142,7 +147,19 @@ class G2Node(Node):
         self.fols = {j: Vehicle(self, i, j) for j, i in FOLLOWER_INSTANCE.items()}
         self.vehicles = [self.lead, *self.fols.values()]
         tm = io.RotorThrustModel()
-        self.ctrl = {j: FollowerController(self.mission, j, io.X500_MASS, tm) for j in self.fols}
+        self.method = str(P("method", "exact"))         # 'exact' = G2; G3: 'always', 'ours_c1t', 'kf'
+        self.scenario = str(P("scenario", "A5"))        # G3: 'A2', 'A5' (gap timetable) or 'always'
+        self.cam_px = float(P("cam_px", 0.5))
+        if self.method == "exact":
+            self.ctrl = {j: FollowerController(self.mission, j, io.X500_MASS, tm) for j in self.fols}
+            self.out_name = f"g2_seed{self.seed}.npz"
+        else:
+            from vsfc_ros.g3_follower import FollowerProcess          # one process per follower (E53)
+            self.ctrl = {j: FollowerProcess(self.mission, j, io.X500_MASS, self.method, self.scenario,
+                                            self.cam_px, self.T) for j in self.fols}
+            self.out_name = f"g3_{self.scenario}_{self.method}_seed{self.seed}.npz"
+            self.get_logger().info(f"G3: method {self.method}, scenario {self.scenario}, camera noise {self.cam_px} px, "
+                                   "tau_c " + ", ".join(f"f{j} {c.tau_c:.2f} s" for j, c in self.ctrl.items()))
         self.truth = GroundTruth([v.gz_name for v in self.vehicles])
         self.starts = self.mission.start_points()
         self.state, self.ticks = "takeoff", 0
@@ -271,13 +288,19 @@ class G2Node(Node):
         row = {"tau": tau, "t": t, "dt": dt, "new": new_sample,
                "L_true": truth[self.lead.gz_name].copy(), "L_ref": self._ref(self.lead, t)[0],
                "L_v": self.lead.v}
+        inputs = {}
+        for j, v in self.fols.items():                  # G3: both followers' requests go out before any answer
+            if new_sample or j not in self.cmd:
+                p_i, p_j = truth[self.lead.gz_name] - self.mission.W, truth[v.gz_name] - self.mission.W
+                inputs[j] = ((p_i, self.lead.v, p_j, v.v, v.a), {"R_j": _rotation(v.q), "t": t})
+                if hasattr(self.ctrl[j], "submit"):
+                    self.ctrl[j].submit(*inputs[j][0], **inputs[j][1])
         for j, v in self.fols.items():
             c = self.ctrl[j]
             v.heartbeat(attitude=True)
-            if new_sample or j not in self.cmd:
+            if j in inputs:
                 c.integrate(dt)
-                p_i, p_j = truth[self.lead.gz_name] - self.mission.W, truth[v.gz_name] - self.mission.W
-                self.cmd[j] = c.step(p_i, self.lead.v, p_j, v.v, v.a)
+                self.cmd[j] = c.step(*inputs[j][0], **inputs[j][1])
             cmd = self.cmd[j]
             v.attitude_sp(cmd["theta_r"], cmd["u"])
             fe = c.f.x_star * float(np.linalg.norm(cmd["e"]))
@@ -290,21 +313,33 @@ class G2Node(Node):
                         f"F{j}_euler": v.euler.copy(), f"F{j}_e": cmd["e"], f"F{j}_v_ij": cmd["v_ij"],
                         f"F{j}_z": cmd["z"], f"F{j}_mu": cmd["mu"], f"F{j}_mu_v": cmd["mu_v"],
                         f"F{j}_f_T": cmd["f_T"], f"F{j}_u": cmd["u"], f"F{j}_theta_r": cmd["theta_r"]})
+            if "visible" in cmd:                                                # G3
+                row.update({f"F{j}_visible": cmd["visible"], f"F{j}_e_c": cmd["e_c"], f"F{j}_i": cmd["i"],
+                            f"F{j}_cpu": cmd.get("cpu", np.nan)})
         self.log.append(row)
 
     def _finish(self):
+        for c in self.ctrl.values():
+            if hasattr(c, "close"):
+                c.close()
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        path = self.out_dir / f"g2_seed{self.seed}.npz"
+        path = self.out_dir / self.out_name
         keys = self.log[0].keys() if self.log else []
         arrays = {k: np.array([r[k] for r in self.log]) for k in keys}
         if self.prelog:
             arrays.update({"pre_" + k: np.array([r[k] for r in self.prelog]) for k in self.prelog[0]})
         np.savez_compressed(path, **arrays, seed=self.seed, T=self.T, W=self.mission.W, h_i=self.mission.h_i,
-                            abort=str(self.abort_reason or ""),
+                            abort=str(self.abort_reason or ""), method=self.method, scenario=self.scenario,
+                            cam_px=self.cam_px,
                             offsets=np.array([v.offset for v in self.vehicles]))
         self.get_logger().info(f"wrote {len(self.log)} samples to {path}"
                                + (f" (ABORTED: {self.abort_reason})" if self.abort_reason else ""))
         raise SystemExit(0)
+
+
+def _rotation(q):
+    from vsfc_ros.g3_follower import quaternion_to_rotation
+    return quaternion_to_rotation(q)
 
 
 def run(args=None):

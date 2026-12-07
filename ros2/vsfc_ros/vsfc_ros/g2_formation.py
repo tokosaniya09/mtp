@@ -64,6 +64,7 @@ class Mission:
     def __init__(self, seed: int = 100, zeta: float = 0.2, t_pre: float = 8.0, alt: float = 30.0):
         self.case = load_case_study()
         c = self.case
+        self.seed, self.zeta = int(seed), float(zeta)
         self.g = c.g
         self.leader = ManoeuvringLeader.random(c.leader.p0, c.leader.velocity, zeta, seed=seed)
         self.h_i = np.asarray(c.leader.sphere_offset, float)
@@ -129,7 +130,7 @@ class FollowerController:
             k1 = f(self.z); k2 = f(self.z + 0.5 * hh * k1); k3 = f(self.z + 0.5 * hh * k2); k4 = f(self.z + hh * k3)
             self.z = self.z + hh / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
 
-    def step(self, p_i, v_i, p_j, v_j, a_j):
+    def step(self, p_i, v_i, p_j, v_j, a_j, **_):
         """One control sample. Returns a dict of the command and the signals to log."""
         f = self.f
         e, v_ij = relative_state(p_i, v_i, self.h_i, p_j, v_j, f.x_star, f.s_star)
