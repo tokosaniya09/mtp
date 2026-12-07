@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>vsfc_ros</name>
+  <version>0.1.0</version>
+  <description>ROS 2 nodes that run the vsfc estimator and controllers on PX4 SITL + Gazebo (docs/gazebo_plan.md).</description>
+  <maintainer email="tokosaniya09@gmail.com">Toko saniya</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>px4_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

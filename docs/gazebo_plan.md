@@ -12,7 +12,11 @@ nodes talk to PX4 through uXRCE-DDS only, ground truth from PX4 topics or gz-tra
 Gazebo 8.15 Harmonic and the XRCE agent v2.4.2 (shallow PX4 clone after E44); take-off check passed (x500 to 2.56 m
 and back, `scripts/gazebo/g0_takeoff_test.sh`; `NAV_DLL_ACT = 0`, E45). GUI: `scripts/gazebo/start_gz_x500.sh`.
 .wslconfig not changed (one vehicle ran fine in 3.8 GB; raise it before three vehicles, with the user's yes).
-Next: G1 (one vehicle in offboard mode from ROS 2). Gazebo work goes on in its own chat session.
+**G1 done 2026-12-07 (D91):** `ros2/vsfc_ros` package (`g1_offboard` node, `px4_io` helpers), px4_msgs v1.18.0;
+offboard hover + steps with PX4's position loop and with attitude + thrust from our side (D30 + x500 rotor thrust
+model, confirmed: hover u 0.728 vs 0.729 predicted, offsets <= 1 cm without integral). Stack: `scripts/gazebo/sitl_stack.sh`.
+Open: periodic ~0.9 s simulation freeze every ~33 s (G-OQ1; dt rule for G2). Next: G2 (three vehicles).
+Gazebo work goes on in its own chat session.
 Versions below are the intended ones and are checked against the PX4 / ROS 2 documentation at install time (G0);
 if a version pairing has changed, the change is logged as a decision before going on.
 
