@@ -17,3 +17,6 @@ results/animations/
 results/phase3/**/jobs/
 results/*.log
 results/*.err
+
+# Gazebo demo videos: raw recordings stay local, the compressed copy is tracked
+media/**/*_raw.mp4
